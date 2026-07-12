@@ -69,9 +69,8 @@ public final class ParticleUtil {
         World world = muzzleLocation.getWorld();
         if (world == null) return;
 
-        // マズルフラッシュ (炎と煙の小さなバースト)
-        world.spawnParticle(Particle.FLAME, muzzleLocation, 6, 0.05, 0.05, 0.05, 0.03);
-        world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, muzzleLocation, 3, 0.05, 0.05, 0.05, 0.01);
+        // マズルフラッシュ (炎のみ・煙を除去して視界をクリアに維持)
+        world.spawnParticle(Particle.FLAME, muzzleLocation, 5, 0.03, 0.03, 0.03, 0.02);
     }
 
     /**
@@ -106,11 +105,12 @@ public final class ParticleUtil {
      */
     public static void playHitEffect(Location location) {
         if (location.getWorld() == null) return;
+        // ブロックヒットエフェクト (煙の代わりにCRITで視界を妨げない)
         location.getWorld().spawnParticle(
-                Particle.SMOKE,
+                Particle.CRIT,
                 location,
-                8,
-                0.2, 0.2, 0.2,
+                6,
+                0.15, 0.15, 0.15,
                 0.05
         );
     }

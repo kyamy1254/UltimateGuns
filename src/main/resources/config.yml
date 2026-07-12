@@ -22,9 +22,9 @@ guns:
     recoil-pitch: 2.5
     recoil-yaw: 0.6
     headshot-multiplier: 1.8
-    sound-shoot: ENTITY_GENERIC_EXPLODE
+    sound-shoot: ENTITY_FIREWORK_ROCKET_BLAST
     sound-reload: ITEM_ARMOR_EQUIP_IRON
-    particle-shoot: SMOKE_LARGE
+    particle-shoot: FLAME
     lore:
       - "&7ダメージ: &c6.0 &8(ヘッドショット x1.8)"
       - "&7連射速度: &a速い"
@@ -43,16 +43,16 @@ guns:
     ammo-per-shot: 1
     magazine-size: 6
     reload-ticks: 60
-    spread: 0.15
+    spread: 0.08
     pellets: 6
     projectile-speed: 2.5
     custom-model-data: 1002
     recoil-pitch: 4.0
     recoil-yaw: 1.2
     headshot-multiplier: 1.2
-    sound-shoot: ENTITY_GENERIC_EXPLODE
+    sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
     sound-reload: ITEM_ARMOR_EQUIP_IRON
-    particle-shoot: SMOKE_LARGE
+    particle-shoot: FLAME
     lore:
       - "&7ダメージ: &c4.0 x 6発 &8(ヘッドショット x1.2)"
       - "&7連射速度: &c遅い"
@@ -77,9 +77,9 @@ guns:
     recoil-pitch: 6.0
     recoil-yaw: 0.8
     headshot-multiplier: 2.5
-    sound-shoot: ENTITY_GENERIC_EXPLODE
+    sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
     sound-reload: ITEM_ARMOR_EQUIP_IRON
-    particle-shoot: SMOKE_LARGE
+    particle-shoot: FLAME
     lore:
       - "&7ダメージ: &c18.0 &8(ヘッドショット x2.5)"
       - "&7連射速度: &4とても遅い"
@@ -92,7 +92,7 @@ guns:
   smg:
     display-name: "&aSMG &7(Sub Machine Gun)"
     damage: 4.0
-    cooldown-ticks: 5
+    cooldown-ticks: 2
     range: 25.0
     ammo-type: SMG_AMMO
     ammo-per-shot: 1
@@ -101,12 +101,12 @@ guns:
     spread: 0.1
     projectile-speed: 3.5
     custom-model-data: 1004
-    recoil-pitch: 1.2
-    recoil-yaw: 0.5
+    recoil-pitch: 0.4
+    recoil-yaw: 0.2
     headshot-multiplier: 1.5
-    sound-shoot: ENTITY_GENERIC_EXPLODE
+    sound-shoot: ENTITY_FIREWORK_ROCKET_BLAST
     sound-reload: ITEM_ARMOR_EQUIP_IRON
-    particle-shoot: SMOKE_LARGE
+    particle-shoot: FLAME
     lore:
       - "&7ダメージ: &c4.0 &8(ヘッドショット x1.5)"
       - "&7連射速度: &a超速い"
@@ -147,8 +147,8 @@ damage:
 
 # エフェクト設定
 effects:
-  # 発砲時のサウンド音量・ピッチ
-  shoot-volume: 1.0
-  shoot-pitch: 1.0
+  # 発砲時のサウンド音量・ピッチ (軽めでシャープな銃撃音に調整)
+  shoot-volume: 0.9
+  shoot-pitch: 1.4
   # リロード完了時のサウンド
   reload-complete-sound: ENTITY_EXPERIENCE_ORB_PICKUP
