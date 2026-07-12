@@ -3,7 +3,7 @@
 # ========================================
 
 # 設定ファイルバージョン（自動更新用）
-config-version: 5
+config-version: 6
 
 # メッセージプレフィックス
 prefix: "&8[&6UltimateGuns&8]&r"
@@ -14,7 +14,7 @@ guns:
     display-name: "&f拳銃 &7(Pistol)"
     damage: 6.0
     cooldown-ticks: 10
-    range: 30.0
+    range: 60.0
     ammo-type: PISTOL_AMMO
     ammo-per-shot: 1
     magazine-size: 12
@@ -43,7 +43,7 @@ guns:
     display-name: "&6ショットガン &7(Shotgun)"
     damage: 4.0
     cooldown-ticks: 25
-    range: 15.0
+    range: 30.0
     ammo-type: SHOTGUN_AMMO
     ammo-per-shot: 1
     magazine-size: 6
@@ -74,7 +74,7 @@ guns:
     display-name: "&9スナイパーライフル &7(Sniper)"
     damage: 18.0
     cooldown-ticks: 60
-    range: 80.0
+    range: 100.0
     ammo-type: SNIPER_AMMO
     ammo-per-shot: 1
     magazine-size: 5
@@ -103,12 +103,12 @@ guns:
     display-name: "&aSMG &7(Sub Machine Gun)"
     damage: 4.0
     cooldown-ticks: 1
-    range: 25.0
+    range: 50.0
     ammo-type: SMG_AMMO
     ammo-per-shot: 1
     magazine-size: 30
     reload-ticks: 50
-    spread: 0.1
+    spread: 0.075
     projectile-speed: 3.5
     custom-model-data: 1004
     custom-model-data-empty: 2004

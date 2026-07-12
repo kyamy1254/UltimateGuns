@@ -43,6 +43,7 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase()) {
             case "give" -> handleGive(sender, args);
             case "ammo" -> handleAmmo(sender, args);
+            case "mag", "magazine" -> handleMag(sender, args);
             case "reload" -> handleReload(sender, args);
             case "list" -> handleList(sender);
             default -> sendHelp(sender);
@@ -150,6 +151,89 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
     }
 
     /**
+     * /guns mag <マガジン種> [数量] [状態: full/empty/弾数] [プレイヤー名]
+     * 指定プレイヤーにマガジンを付与する
+     */
+    private void handleMag(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("ultimateguns.give")) {
+            MessageUtil.send(sender, prefix, "&c権限が不足しています。");
+            return;
+        }
+        if (args.length < 2) {
+            MessageUtil.send(sender, prefix, "&c使い方: /guns mag <マガジン種> [数量] [full/empty/弾数] [プレイヤー名]");
+            return;
+        }
+
+        AmmoType ammoType = AmmoType.fromConfigKey(args[1].toUpperCase());
+        if (ammoType == null) {
+            MessageUtil.send(sender, prefix, "&c不明なマガジン種: &f" + args[1]);
+            MessageUtil.send(sender, prefix, "&7マガジン種一覧: &fPISTOL_AMMO, SNIPER_AMMO, SMG_AMMO");
+            return;
+        }
+
+        int amount = 1;
+        if (args.length >= 3) {
+            try {
+                amount = Math.max(1, Math.min(Integer.parseInt(args[2]), 64));
+            } catch (NumberFormatException ignored) {}
+        }
+
+        Player target = null;
+        String stateArg = "full";
+
+        for (int i = 2; i < args.length; i++) {
+            String arg = args[i];
+            Player p = Bukkit.getPlayer(arg);
+            if (p != null) {
+                target = p;
+            } else if (arg.equalsIgnoreCase("full") || arg.equalsIgnoreCase("empty")) {
+                stateArg = arg.toLowerCase();
+            } else {
+                try {
+                    int val = Integer.parseInt(arg);
+                    if (i == 2 && val >= 1 && val <= 64 && args.length > 3 && !args[3].equalsIgnoreCase("full") && !args[3].equalsIgnoreCase("empty") && Bukkit.getPlayer(args[3]) == null) {
+                        stateArg = String.valueOf(val);
+                    } else if (i > 2) {
+                        stateArg = String.valueOf(val);
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+
+        if (target == null) {
+            if (sender instanceof Player p) {
+                target = p;
+            } else {
+                MessageUtil.send(sender, prefix, "&cコンソールから実行する場合はプレイヤー名を指定してください。");
+                return;
+            }
+        }
+
+        ItemStack mag = plugin.getGunItem().createAmmo(ammoType, amount);
+        if (plugin.getGunItem().isMagazine(mag)) {
+            int max = plugin.getGunItem().getMagazineMaxAmmo(mag);
+            int targetAmmo = max;
+            if (stateArg.equals("empty")) {
+                targetAmmo = 0;
+            } else if (!stateArg.equals("full")) {
+                try {
+                    targetAmmo = Math.max(0, Math.min(Integer.parseInt(stateArg), max));
+                } catch (NumberFormatException ignored) {}
+            }
+            plugin.getGunItem().setMagazineAmmo(mag, targetAmmo);
+            stateArg = targetAmmo + "/" + max;
+        } else {
+            stateArg = "弾薬スタック";
+        }
+
+        target.getInventory().addItem(mag);
+        MessageUtil.send(target, prefix, "&aマガジンを受け取りました: &f" + ammoType.getConfigKey() + " (&e" + stateArg + "&f) x" + amount);
+        if (!sender.equals(target)) {
+            MessageUtil.send(sender, prefix, "&a" + target.getName() + " にマガジンを付与しました: &f" + ammoType.getConfigKey() + " (&e" + stateArg + "&f) x" + amount);
+        }
+    }
+
+    /**
      * /guns reload [force]
      * プラグインの設定をリロードする（force指定時はデフォルト設定で上書き）
      */
@@ -193,6 +277,7 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
         MessageUtil.sendRaw(sender, "&8&m------------------------------------");
         MessageUtil.sendRaw(sender, "&7/guns give <銃種> [プレイヤー] &8- 銃を付与");
         MessageUtil.sendRaw(sender, "&7/guns ammo <弾薬種> [数量] [プレイヤー] &8- 弾薬を付与");
+        MessageUtil.sendRaw(sender, "&7/guns mag <マガジン種> [数量] [状態] [プレイヤー] &8- マガジンを付与");
         MessageUtil.sendRaw(sender, "&8&m------------------------------------");
     }
 
@@ -205,6 +290,7 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
         MessageUtil.sendRaw(sender, "&8&m------------------------------------");
         MessageUtil.sendRaw(sender, "&e/guns give &7<銃種> [プレイヤー]");
         MessageUtil.sendRaw(sender, "&e/guns ammo &7<弾薬種> [数量] [プレイヤー]");
+        MessageUtil.sendRaw(sender, "&e/guns mag &7<マガジン種> [数量] [full/empty/弾数] [プレイヤー]");
         MessageUtil.sendRaw(sender, "&e/guns list &7- 銃一覧");
         MessageUtil.sendRaw(sender, "&e/guns reload &7- 設定リロード");
         MessageUtil.sendRaw(sender, "&8&m------------------------------------");
@@ -233,21 +319,26 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
         List<String> completions = new ArrayList<>();
 
         if (args.length == 1) {
-            completions.addAll(List.of("give", "ammo", "list", "reload"));
+            completions.addAll(List.of("give", "ammo", "mag", "magazine", "list", "reload"));
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {
                 case "give" -> Arrays.stream(GunType.values())
                         .map(GunType::getConfigKey)
                         .forEach(completions::add);
-                case "ammo" -> Arrays.stream(AmmoType.values())
+                case "ammo", "mag", "magazine" -> Arrays.stream(AmmoType.values())
                         .map(AmmoType::getConfigKey)
                         .forEach(completions::add);
             }
         } else if (args.length == 3 && (args[0].equalsIgnoreCase("give"))) {
             Bukkit.getOnlinePlayers().forEach(p -> completions.add(p.getName()));
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("ammo")) {
+        } else if (args.length == 3 && (args[0].equalsIgnoreCase("ammo") || args[0].equalsIgnoreCase("mag") || args[0].equalsIgnoreCase("magazine"))) {
             completions.addAll(List.of("1", "8", "16", "32", "64"));
         } else if (args.length == 4 && args[0].equalsIgnoreCase("ammo")) {
+            Bukkit.getOnlinePlayers().forEach(p -> completions.add(p.getName()));
+        } else if (args.length == 4 && (args[0].equalsIgnoreCase("mag") || args[0].equalsIgnoreCase("magazine"))) {
+            completions.addAll(List.of("full", "empty"));
+            Bukkit.getOnlinePlayers().forEach(p -> completions.add(p.getName()));
+        } else if (args.length == 5 && (args[0].equalsIgnoreCase("mag") || args[0].equalsIgnoreCase("magazine"))) {
             Bukkit.getOnlinePlayers().forEach(p -> completions.add(p.getName()));
         }
 

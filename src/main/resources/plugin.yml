@@ -9,7 +9,7 @@ website: ''
 commands:
   guns:
     description: UltimateGuns メインコマンド
-    usage: /guns <give|ammo|reload|list> [引数...]
+    usage: /guns <give|ammo|mag|reload|list> [引数...]
     permission: ultimateguns.use
     aliases: [gun, ug]
 

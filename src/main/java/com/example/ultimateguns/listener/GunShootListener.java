@@ -10,9 +10,13 @@ import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Snowball;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -31,6 +35,17 @@ public class GunShootListener implements Listener {
 
     public GunShootListener(UltimateGuns plugin) {
         this.plugin = plugin;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
+        // プレイヤーが銃を持って直接殴った場合（左クリック攻撃・近接攻撃判定 ENTITY_ATTACK）はキャンセルする
+        if (event.getDamager() instanceof Player player && event.getCause() == DamageCause.ENTITY_ATTACK) {
+            ItemStack mainHand = player.getInventory().getItemInMainHand();
+            if (plugin.getGunItem().isGun(mainHand)) {
+                event.setCancelled(true);
+            }
+        }
     }
 
     @EventHandler
@@ -228,7 +243,16 @@ public class GunShootListener implements Listener {
 
             // ダメージ適用（ショットガン散弾やSMG連射がバニラの無敵時間で無効化されないようリセット）
             target.setNoDamageTicks(0);
-            target.damage(finalDamage, player);
+
+            // 殴り判定（ENTITY_ATTACKや格闘ノックバック）を防ぐため、一時的な飛翔体（Snowball）を媒介して PROJECTILE ダメージを与える
+            Snowball dummy = player.getWorld().spawn(hitLocation, Snowball.class, s -> {
+                s.setShooter(player);
+                s.setGravity(false);
+                s.setVelocity(new Vector(0, 0, 0));
+            });
+            target.damage(finalDamage, dummy);
+            dummy.remove();
+
             target.setNoDamageTicks(0);
 
             // 弾道描画
