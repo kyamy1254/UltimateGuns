@@ -102,7 +102,7 @@ guns:
   smg:
     display-name: "&aSMG &7(Sub Machine Gun)"
     damage: 4.0
-    cooldown-ticks: 2
+    cooldown-ticks: 1
     range: 25.0
     ammo-type: SMG_AMMO
     ammo-per-shot: 1

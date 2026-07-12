@@ -7,22 +7,82 @@
       {
         "when": "1002",
         "model": {
-          "type": "minecraft:model",
-          "model": "ultimateguns:item/shotgun_1"
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": "gui",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/shotgun_1_icon"
+              }
+            },
+            {
+              "when": "fixed",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/shotgun_1_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/shotgun_1"
+          }
         }
       },
       {
         "when": "2002",
         "model": {
-          "type": "minecraft:model",
-          "model": "ultimateguns:item/shotgun_2"
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": "gui",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/shotgun_2_icon"
+              }
+            },
+            {
+              "when": "fixed",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/shotgun_2_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/shotgun_2"
+          }
         }
       },
       {
         "when": "3002",
         "model": {
-          "type": "minecraft:model",
-          "model": "ultimateguns:item/shotgun_2"
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": "gui",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/shotgun_2_icon"
+              }
+            },
+            {
+              "when": "fixed",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/shotgun_2_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/shotgun_2"
+          }
         }
       }
     ],
@@ -34,22 +94,82 @@
         {
           "threshold": 1002.0,
           "model": {
-            "type": "minecraft:model",
-            "model": "ultimateguns:item/shotgun_1"
+            "type": "minecraft:select",
+            "property": "minecraft:display_context",
+            "cases": [
+              {
+                "when": "gui",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/shotgun_1_icon"
+                }
+              },
+              {
+                "when": "fixed",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/shotgun_1_icon"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "ultimateguns:item/shotgun_1"
+            }
           }
         },
         {
           "threshold": 2002.0,
           "model": {
-            "type": "minecraft:model",
-            "model": "ultimateguns:item/shotgun_2"
+            "type": "minecraft:select",
+            "property": "minecraft:display_context",
+            "cases": [
+              {
+                "when": "gui",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/shotgun_2_icon"
+                }
+              },
+              {
+                "when": "fixed",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/shotgun_2_icon"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "ultimateguns:item/shotgun_2"
+            }
           }
         },
         {
           "threshold": 3002.0,
           "model": {
-            "type": "minecraft:model",
-            "model": "ultimateguns:item/shotgun_2"
+            "type": "minecraft:select",
+            "property": "minecraft:display_context",
+            "cases": [
+              {
+                "when": "gui",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/shotgun_2_icon"
+                }
+              },
+              {
+                "when": "fixed",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/shotgun_2_icon"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "ultimateguns:item/shotgun_2"
+            }
           }
         }
       ],
