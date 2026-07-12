@@ -24,16 +24,8 @@ public class UltimateGuns extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        // 設定ファイルの初期化
-        saveDefaultConfig();
-        reloadConfig();
-
-        // 既存の設定ファイル(config.yml)が古い場合、新しい設定で自動上書き更新する
-        if (getConfig().getInt("config-version", 1) < 5) {
-            getLogger().info("config.yml のバージョンが古いか未設定のため、最新の設定で自動更新します...");
-            saveResource("config.yml", true);
-            reloadConfig();
-        }
+        // 設定ファイルの初期化（削除時は再生成して読み込み、古い場合は自動更新）
+        reloadPluginConfig();
 
         // マネージャーの初期化
         this.cooldownManager = new CooldownManager();
@@ -109,5 +101,23 @@ public class UltimateGuns extends JavaPlugin {
      */
     public ReloadManager getReloadManager() {
         return reloadManager;
+    }
+
+    /**
+     * 設定ファイルが削除されている場合は再生成した上で設定を読み込み、バージョンが古い場合は自動更新する
+     */
+    public void reloadPluginConfig() {
+        java.io.File configFile = new java.io.File(getDataFolder(), "config.yml");
+        if (!configFile.exists()) {
+            getLogger().info("config.yml が見つからない（または削除されている）ため、デフォルト設定を再生成します...");
+            saveDefaultConfig();
+        }
+        reloadConfig();
+
+        if (getConfig().getInt("config-version", 1) < 6) {
+            getLogger().info("config.yml のバージョンが古いか未設定のため、最新の設定で自動更新します...");
+            saveResource("config.yml", true);
+            reloadConfig();
+        }
     }
 }

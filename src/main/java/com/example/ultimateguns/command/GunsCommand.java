@@ -246,7 +246,7 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
             plugin.saveResource("config.yml", true);
             MessageUtil.send(sender, prefix, "&e設定ファイルをデフォルト設定で上書きリセットしました。");
         }
-        plugin.reloadConfig();
+        plugin.reloadPluginConfig();
         plugin.getGunManager().loadGuns();
         MessageUtil.send(sender, prefix, "&a設定をリロードしました。");
     }
