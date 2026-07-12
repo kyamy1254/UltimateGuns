@@ -10,7 +10,7 @@ import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Snowball;
+import org.bukkit.entity.Arrow;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -385,8 +385,8 @@ public class GunShootListener implements Listener {
             target.setNoDamageTicks(0);
             target.setKiller(player);
 
-            // 殴り判定を防ぎ、かつ遠距離の攻撃元（シューターおよび発砲位置・弾道ベクトル）を正確に設定するため、プレイヤーの視点位置から飛翔体（Snowball）を媒介して PROJECTILE ダメージを与える
-            Snowball dummy = player.getWorld().spawn(eyeLocation, Snowball.class, s -> {
+            // 殴り判定を防ぎ、かつ遠距離の攻撃元（シューターおよび発砲位置・弾道ベクトル）を正確に設定するため、プレイヤーの視点位置から飛翔体（Arrow）を媒介して PROJECTILE ダメージを与える
+            Arrow dummy = player.getWorld().spawn(eyeLocation, Arrow.class, s -> {
                 s.setShooter(player);
                 s.setGravity(false);
                 s.setVelocity(direction.clone().multiply(data.getProjectileSpeed()));
