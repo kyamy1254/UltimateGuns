@@ -117,17 +117,17 @@ public class GunItem {
         NamespacedKey ammoTypeKey = new NamespacedKey(plugin, AMMO_TYPE_KEY);
         meta.getPersistentDataContainer().set(ammoTypeKey, PersistentDataType.STRING, ammoType.getConfigKey());
 
+        int cmd = plugin.getConfig().getInt(configKey + ".custom-model-data", 0);
+        if (cmd > 0) {
+            meta.setCustomModelData(cmd);
+        }
+
         int magazineSize = plugin.getConfig().getInt(configKey + ".magazine-size", 0);
         if (magazineSize > 0) {
             NamespacedKey magAmmoKey = new NamespacedKey(plugin, MAG_AMMO_KEY);
             NamespacedKey magMaxAmmoKey = new NamespacedKey(plugin, MAG_MAX_AMMO_KEY);
             meta.getPersistentDataContainer().set(magAmmoKey, PersistentDataType.INTEGER, magazineSize);
             meta.getPersistentDataContainer().set(magMaxAmmoKey, PersistentDataType.INTEGER, magazineSize);
-
-            int cmdFull = plugin.getConfig().getInt(configKey + ".custom-model-data", 0);
-            if (cmdFull > 0) {
-                meta.setCustomModelData(cmdFull);
-            }
 
             meta.displayName(toLegacyComponent(displayName + " &8[&e" + magazineSize + " &8/ &7" + magazineSize + "&8]"));
             lore.add(toLegacyComponent(""));

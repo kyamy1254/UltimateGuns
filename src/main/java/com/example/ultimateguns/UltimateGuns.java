@@ -37,6 +37,7 @@ public class UltimateGuns extends JavaPlugin {
         // リスナーの登録
         getServer().getPluginManager().registerEvents(new GunShootListener(this), this);
         getServer().getPluginManager().registerEvents(new ReloadListener(this), this);
+        getServer().getPluginManager().registerEvents(new com.example.ultimateguns.listener.CraftingListener(this), this);
 
         // コマンドの登録
         GunsCommand gunsCommand = new GunsCommand(this);
