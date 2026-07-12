@@ -179,17 +179,20 @@ public class GunItem {
                     meta.lore(lore);
                 }
                 // アイテムの表示名にも現在の弾数を表示
-                if (count <= 0) {
-                    meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&c" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
+                boolean isReloading = plugin.getReloadManager().isReloadingItem(item);
+                if (isReloading) {
+                    meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&6⚡ 装填中... &e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
+                    if (data.getCustomModelDataReload() > 0) {
+                        meta.setCustomModelData(data.getCustomModelDataReload());
+                    }
                 } else {
-                    meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
-                }
-
-                // 玉切れ時・通常時の CustomModelData テクスチャ切り替え
-                if (count <= 0 && data.getCustomModelDataEmpty() > 0) {
-                    meta.setCustomModelData(data.getCustomModelDataEmpty());
-                } else if (count > 0 && data.getCustomModelData() > 0) {
-                    meta.setCustomModelData(data.getCustomModelData());
+                    if (count <= 0) {
+                        meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&c" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
+                        if (data.getCustomModelDataEmpty() > 0) meta.setCustomModelData(data.getCustomModelDataEmpty());
+                    } else {
+                        meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
+                        if (data.getCustomModelData() > 0) meta.setCustomModelData(data.getCustomModelData());
+                    }
                 }
             }
         }

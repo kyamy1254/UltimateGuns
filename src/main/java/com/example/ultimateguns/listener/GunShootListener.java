@@ -16,8 +16,11 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+
+import java.util.UUID;
 
 /**
  * 右クリックで銃を発砲するリスナー (HitScan / RayTrace 方式)
@@ -71,8 +74,14 @@ public class GunShootListener implements Listener {
 
         // リロード中チェック (今手に持っている銃種がリロード中か確認する)
         if (plugin.getReloadManager().isReloading(player.getUniqueId(), gunType)) {
-            MessageUtil.sendActionBar(player, "&c⚠ リロード中は発砲できません！");
-            return;
+            // インクリメンタルリロードで現在すでに装填済みの弾がある場合は、リロードを中断して即座に射撃を許可する
+            int currentAmmo = plugin.getGunItem().getAmmoCount(item);
+            if (data.isIncrementalReload() && currentAmmo > 0) {
+                plugin.getReloadManager().cancelReload(player.getUniqueId(), gunType);
+            } else {
+                MessageUtil.sendActionBar(player, "&c⚠ リロード中は発砲できません！");
+                return;
+            }
         }
 
         // クールダウンチェック
@@ -99,6 +108,23 @@ public class GunShootListener implements Listener {
     private void shoot(Player player, ItemStack gunItem, GunType gunType, GunData data, int ammoCount) {
         // クールダウン設定
         plugin.getCooldownManager().setCooldown(player.getUniqueId(), data.getCooldownTicks());
+
+        // クールダウン完了時のカチッ音フィードバック (特にスナイパー等のボルトアクション風演出)
+        if (data.getCooldownTicks() > 10) {
+            UUID playerUuid = player.getUniqueId();
+            new BukkitRunnable() {
+                @Override
+                public void run() {
+                    Player p = plugin.getServer().getPlayer(playerUuid);
+                    if (p != null && p.isOnline() && !plugin.getCooldownManager().isOnCooldown(playerUuid)) {
+                        String soundName = plugin.getConfig().getString("effects.cooldown-finish-sound", "BLOCK_LEVER_CLICK");
+                        try {
+                            p.playSound(p.getLocation(), Sound.valueOf(soundName), 1.0f, 1.3f);
+                        } catch (IllegalArgumentException ignored) {}
+                    }
+                }
+            }.runTaskLater(plugin, data.getCooldownTicks());
+        }
 
         // 弾数を減らす
         plugin.getGunItem().setAmmoCount(gunItem, ammoCount - data.getAmmoPerShot());

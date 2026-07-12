@@ -35,6 +35,17 @@ public class ReloadManager {
         return map != null && map.containsKey(gunType);
     }
 
+    public boolean isReloadingItem(ItemStack item) {
+        if (item == null) return false;
+        GunType type = plugin.getGunItem().getGunType(item);
+        if (type == null) return false;
+        for (Map<GunType, ReloadData> map : reloadingPlayers.values()) {
+            ReloadData data = map.get(type);
+            if (data != null && data.item.equals(item)) return true;
+        }
+        return false;
+    }
+
     public void startReload(Player player, GunType gunType, ItemStack handItem) {
         UUID uuid = player.getUniqueId();
 
@@ -75,15 +86,82 @@ public class ReloadManager {
 
         ReloadData reloadData = new ReloadData(player, handItem, gunType, data);
 
-        BukkitTask task = new BukkitRunnable() {
-            @Override
-            public void run() {
-                completeReload(uuid, gunType);
-            }
-        }.runTaskLater(plugin, data.getReloadTicks());
+        if (data.isIncrementalReload()) {
+            // ショットガン等：1発ずつのインクリメンタルリロードタイマー
+            int intervalTicks = Math.max(4, data.getReloadTicks() / Math.max(1, data.getMagazineSize()));
+            BukkitTask task = new BukkitRunnable() {
+                @Override
+                public void run() {
+                    if (!player.isOnline()) {
+                        cancel();
+                        cancelReload(uuid, gunType);
+                        return;
+                    }
+                    int currentCount = plugin.getGunItem().getAmmoCount(handItem);
+                    if (currentCount >= data.getMagazineSize()) {
+                        cancel();
+                        completeIncrementalReload(uuid, gunType);
+                        return;
+                    }
+                    int invAmmo = plugin.getAmmoManager().countInventoryAmmo(player, data.getAmmoType());
+                    if (invAmmo <= 0) {
+                        cancel();
+                        completeIncrementalReload(uuid, gunType);
+                        return;
+                    }
 
-        reloadData.task = task;
-        reloadingPlayers.computeIfAbsent(uuid, k -> new HashMap<>()).put(gunType, reloadData);
+                    // 1発消費して1発装填
+                    plugin.getAmmoManager().consumeInventoryAmmo(player, data.getAmmoType(), 1);
+                    int newCount = currentCount + 1;
+                    plugin.getGunItem().setAmmoCount(handItem, newCount);
+
+                    // 装填時のカチッ音
+                    player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_LEVER_CLICK, 1.0f, 1.5f);
+                    MessageUtil.sendActionBar(player, "&e⚡ 装填中... &7[&f " + newCount + " &8/ &7" + data.getMagazineSize() + " &7]");
+
+                    if (newCount >= data.getMagazineSize()) {
+                        cancel();
+                        completeIncrementalReload(uuid, gunType);
+                    }
+                }
+            }.runTaskTimer(plugin, intervalTicks, intervalTicks);
+
+            reloadData.task = task;
+            reloadingPlayers.computeIfAbsent(uuid, k -> new HashMap<>()).put(gunType, reloadData);
+        } else {
+            // 通常銃：一括リロード
+            BukkitTask task = new BukkitRunnable() {
+                @Override
+                public void run() {
+                    completeReload(uuid, gunType);
+                }
+            }.runTaskLater(plugin, data.getReloadTicks());
+
+            reloadData.task = task;
+            reloadingPlayers.computeIfAbsent(uuid, k -> new HashMap<>()).put(gunType, reloadData);
+        }
+    }
+
+    private void completeIncrementalReload(UUID uuid, GunType gunType) {
+        Map<GunType, ReloadData> map = reloadingPlayers.get(uuid);
+        if (map == null) return;
+        ReloadData data = map.remove(gunType);
+        if (map.isEmpty()) reloadingPlayers.remove(uuid);
+        if (data == null) return;
+
+        Player p = plugin.getServer().getPlayer(uuid);
+        if (p == null || !p.isOnline()) return;
+
+        int newCount = plugin.getGunItem().getAmmoCount(data.item);
+        plugin.getGunItem().setReloadingState(data.item, false);
+
+        MessageUtil.sendActionBar(p, "&a✔ リロード完了！ &7[&f " + newCount + " &8/ &7" + data.gunData.getMagazineSize() + " &7]");
+
+        try {
+            String completeSoundName = plugin.getConfig().getString("effects.reload-complete-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
+            org.bukkit.Sound completeSound = org.bukkit.Sound.valueOf(completeSoundName);
+            p.playSound(p.getLocation(), completeSound, 1.0f, 1.0f);
+        } catch (IllegalArgumentException ignored) {}
     }
 
     private void completeReload(UUID uuid, GunType gunType) {

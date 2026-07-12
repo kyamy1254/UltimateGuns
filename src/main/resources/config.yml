@@ -3,7 +3,7 @@
 # ========================================
 
 # 設定ファイルバージョン（自動更新用）
-config-version: 4
+config-version: 5
 
 # メッセージプレフィックス
 prefix: "&8[&6UltimateGuns&8]&r"
@@ -57,6 +57,7 @@ guns:
     recoil-pitch: 4.0
     recoil-yaw: 1.2
     headshot-multiplier: 1.2
+    incremental-reload: true
     sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: FLAME
@@ -170,3 +171,5 @@ effects:
   shoot-pitch: 1.4
   # リロード完了時のサウンド
   reload-complete-sound: ENTITY_EXPERIENCE_ORB_PICKUP
+  # スナイパー等クールダウン完了時のサウンド (ボルトアクション風カチッ音)
+  cooldown-finish-sound: BLOCK_LEVER_CLICK

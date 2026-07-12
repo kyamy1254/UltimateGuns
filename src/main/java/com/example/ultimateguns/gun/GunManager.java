@@ -68,7 +68,8 @@ public class GunManager {
                     section.getInt("custom-model-data-reload", 0),
                     (float) section.getDouble("recoil-pitch", 0.0),
                     (float) section.getDouble("recoil-yaw", 0.0),
-                    section.getDouble("headshot-multiplier", 1.5)
+                    section.getDouble("headshot-multiplier", 1.5),
+                    section.getBoolean("incremental-reload", type == GunType.SHOTGUN)
             );
 
             gunDataMap.put(type, data);
