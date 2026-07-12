@@ -1,0 +1,99 @@
+package com.example.ultimateguns.manager;
+
+import com.example.ultimateguns.UltimateGuns;
+import com.example.ultimateguns.gun.AmmoType;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.ShapelessRecipe;
+
+/**
+ * 空のマガジンやショットガン散弾（バードショット）のクラフトレシピを管理するクラス
+ */
+public class RecipeManager {
+
+    private final UltimateGuns plugin;
+    private final NamespacedKey keyPistolEmpty;
+    private final NamespacedKey keySmgEmpty;
+    private final NamespacedKey keySniperEmpty;
+    private final NamespacedKey keyShotgunBirdshot;
+
+    public RecipeManager(UltimateGuns plugin) {
+        this.plugin = plugin;
+        this.keyPistolEmpty = new NamespacedKey(plugin, "empty_pistol_mag");
+        this.keySmgEmpty = new NamespacedKey(plugin, "empty_smg_mag");
+        this.keySniperEmpty = new NamespacedKey(plugin, "empty_sniper_mag");
+        this.keyShotgunBirdshot = new NamespacedKey(plugin, "shotgun_birdshot");
+    }
+
+    /**
+     * バニラレシピテーブルに各種定形/不定形レシピを登録する
+     */
+    public void registerRecipes() {
+        // 既存の登録をクリア
+        unregisterRecipes();
+
+        // 1. ピストル用空マガジン x3 (鉄塊 x3 縦並び)
+        try {
+            ItemStack emptyPistol = plugin.getGunItem().createAmmo(AmmoType.PISTOL_AMMO, 3);
+            plugin.getGunItem().setMagazineAmmo(emptyPistol, 0);
+            ShapedRecipe pistolRecipe = new ShapedRecipe(keyPistolEmpty, emptyPistol);
+            pistolRecipe.shape("I", "I", "I");
+            pistolRecipe.setIngredient('I', Material.IRON_NUGGET);
+            Bukkit.addRecipe(pistolRecipe);
+        } catch (Exception e) {
+            plugin.getLogger().warning("ピストル用空マガジンレシピの登録に失敗しました: " + e.getMessage());
+        }
+
+        // 2. SMG用空マガジン x3 (鉄塊 x6 2列並び)
+        try {
+            ItemStack emptySmg = plugin.getGunItem().createAmmo(AmmoType.SMG_AMMO, 3);
+            plugin.getGunItem().setMagazineAmmo(emptySmg, 0);
+            ShapedRecipe smgRecipe = new ShapedRecipe(keySmgEmpty, emptySmg);
+            smgRecipe.shape("II", "II", "II");
+            smgRecipe.setIngredient('I', Material.IRON_NUGGET);
+            Bukkit.addRecipe(smgRecipe);
+        } catch (Exception e) {
+            plugin.getLogger().warning("SMG用空マガジンレシピの登録に失敗しました: " + e.getMessage());
+        }
+
+        // 3. スナイパー用空マガジン x2 (鉄のインゴット x5 + 鉄塊 x2)
+        try {
+            ItemStack emptySniper = plugin.getGunItem().createAmmo(AmmoType.SNIPER_AMMO, 2);
+            plugin.getGunItem().setMagazineAmmo(emptySniper, 0);
+            ShapedRecipe sniperRecipe = new ShapedRecipe(keySniperEmpty, emptySniper);
+            sniperRecipe.shape("I I", "I I", "NIN");
+            sniperRecipe.setIngredient('I', Material.IRON_INGOT);
+            sniperRecipe.setIngredient('N', Material.IRON_NUGGET);
+            Bukkit.addRecipe(sniperRecipe);
+        } catch (Exception e) {
+            plugin.getLogger().warning("スナイパー用空マガジンレシピの登録に失敗しました: " + e.getMessage());
+        }
+
+        // 4. ショットガン用バードショット x8 (鉄のインゴット x4 + 火薬 x4 + 紙 x1)
+        try {
+            ItemStack birdshot = plugin.getGunItem().createAmmo(AmmoType.SHOTGUN_AMMO, 8);
+            ShapelessRecipe shotgunRecipe = new ShapelessRecipe(keyShotgunBirdshot, birdshot);
+            shotgunRecipe.addIngredient(4, Material.IRON_INGOT);
+            shotgunRecipe.addIngredient(4, Material.GUNPOWDER);
+            shotgunRecipe.addIngredient(1, Material.PAPER);
+            Bukkit.addRecipe(shotgunRecipe);
+        } catch (Exception e) {
+            plugin.getLogger().warning("ショットガン用散弾レシピの登録に失敗しました: " + e.getMessage());
+        }
+
+        plugin.getLogger().info("空マガジン・散弾のクラフトレシピを登録しました。");
+    }
+
+    /**
+     * 登録したレシピを削除する（プラグイン無効化・リロード時）
+     */
+    public void unregisterRecipes() {
+        Bukkit.removeRecipe(keyPistolEmpty);
+        Bukkit.removeRecipe(keySmgEmpty);
+        Bukkit.removeRecipe(keySniperEmpty);
+        Bukkit.removeRecipe(keyShotgunBirdshot);
+    }
+}

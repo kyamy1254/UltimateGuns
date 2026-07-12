@@ -81,7 +81,14 @@ public class CraftingListener implements Listener {
             }
         }
 
-        // 上記のマガジン統合クラフト以外のバニラレシピ（染料としてのクラフト等）にマガジン/弾薬が含まれている場合は無効化
+        // 3. マガジンの弾薬充填クラフト（フルマガジンの作成）判定
+        ItemStack fullMagResult = checkMagazineFillingRecipe(matrix);
+        if (fullMagResult != null) {
+            inv.setResult(fullMagResult);
+            return;
+        }
+
+        // 上記のマガジン統合・充填クラフト以外のバニラレシピ（染料としてのクラフト等）にマガジン/弾薬が含まれている場合は無効化
         inv.setResult(new ItemStack(Material.AIR));
     }
 
@@ -111,7 +118,7 @@ public class CraftingListener implements Listener {
             return;
         }
 
-        // 統合クラフトかどうかの検証
+        // 1. 統合クラフトかどうかの検証
         if (nonAirCount == 2 && magSlots.size() == 2) {
             ItemStack mag1 = matrix[magSlots.get(0)];
             ItemStack mag2 = matrix[magSlots.get(1)];
@@ -121,7 +128,6 @@ public class CraftingListener implements Listener {
 
             if (type1 != null && type1 == type2 && mag1.getAmount() == 1 && mag2.getAmount() == 1) {
                 // 片方（2つ目のマガジン）を空のマガジンとしてクラフティンググリッドに残す処理
-                // バニラのクラフト消費後にグリッドへ配置するため、1tick後に実行
                 int slot2 = magSlots.get(1);
 
                 Bukkit.getScheduler().runTask(plugin, () -> {
@@ -130,8 +136,6 @@ public class CraftingListener implements Listener {
                         if (currentInv != null) {
                             ItemStack emptyMag = plugin.getGunItem().createAmmo(type1, 1);
                             plugin.getGunItem().setMagazineAmmo(emptyMag, 0);
-
-                            // 2つ目のマガジンがあったスロット番号に対応するアイテムを配置 (Matrix番号 + 1)
                             currentInv.setItem(slot2 + 1, emptyMag);
                         } else {
                             ItemStack emptyMag = plugin.getGunItem().createAmmo(type1, 1);
@@ -144,7 +148,76 @@ public class CraftingListener implements Listener {
             }
         }
 
+        // 2. マガジン充填クラフト（フルマガジンの作成）かどうかの検証
+        if (checkMagazineFillingRecipe(matrix) != null) {
+            // 充填クラフトの場合はバニラの通常クラフト（各スロットから1個ずつ消費して完成品を得る）をそのまま許可する
+            return;
+        }
+
         // それ以外のクラフトに弾薬/マガジンが使われようとした場合はキャンセル
         event.setCancelled(true);
+    }
+
+    /**
+     * マガジンに弾薬素材（銅、火薬、鉄）を詰めてフルマガジンを作成するレシピの判定
+     */
+    private ItemStack checkMagazineFillingRecipe(ItemStack[] matrix) {
+        int nonAirCount = 0;
+        ItemStack emptyMag = null;
+        int copperCount = 0;
+        int gunpowderCount = 0;
+        int ironCount = 0;
+
+        for (ItemStack item : matrix) {
+            if (item != null && item.getType() != Material.AIR) {
+                nonAirCount++;
+                if (plugin.getGunItem().isMagazine(item)) {
+                    if (plugin.getGunItem().getMagazineAmmo(item) == 0 && emptyMag == null) {
+                        emptyMag = item;
+                    } else {
+                        // 複数のマガジンや残弾のあるマガジンは充填レシピ対象外
+                        return null;
+                    }
+                } else if (item.getType() == Material.COPPER_INGOT) {
+                    copperCount++;
+                } else if (item.getType() == Material.GUNPOWDER) {
+                    gunpowderCount++;
+                } else if (item.getType() == Material.IRON_INGOT) {
+                    ironCount++;
+                } else {
+                    return null;
+                }
+            }
+        }
+
+        if (emptyMag == null) return null;
+        AmmoType magType = plugin.getGunItem().getAmmoType(emptyMag);
+        if (magType == null) return null;
+
+        // 1. ピストルマガジン充填: 空マガジン1 + 銅2 + 火薬3 + 鉄1 (計7個)
+        if (magType == AmmoType.PISTOL_AMMO && nonAirCount == 7 && copperCount == 2 && gunpowderCount == 3 && ironCount == 1) {
+            int max = plugin.getGunItem().getMagazineMaxAmmo(emptyMag);
+            ItemStack fullMag = plugin.getGunItem().createAmmo(AmmoType.PISTOL_AMMO, 1);
+            plugin.getGunItem().setMagazineAmmo(fullMag, max > 0 ? max : 15);
+            return fullMag;
+        }
+
+        // 2. SMGマガジン充填: 空マガジン1 + 銅3 + 鉄1 + 火薬4 (計9個)
+        if (magType == AmmoType.SMG_AMMO && nonAirCount == 9 && copperCount == 3 && ironCount == 1 && gunpowderCount == 4) {
+            int max = plugin.getGunItem().getMagazineMaxAmmo(emptyMag);
+            ItemStack fullMag = plugin.getGunItem().createAmmo(AmmoType.SMG_AMMO, 1);
+            plugin.getGunItem().setMagazineAmmo(fullMag, max > 0 ? max : 30);
+            return fullMag;
+        }
+
+        // 3. スナイパーマガジン充填: 空マガジン1 + 銅3 + 火薬3 + 鉄2 (計9個)
+        if (magType == AmmoType.SNIPER_AMMO && nonAirCount == 9 && copperCount == 3 && gunpowderCount == 3 && ironCount == 2) {
+            int max = plugin.getGunItem().getMagazineMaxAmmo(emptyMag);
+            ItemStack fullMag = plugin.getGunItem().createAmmo(AmmoType.SNIPER_AMMO, 1);
+            plugin.getGunItem().setMagazineAmmo(fullMag, max > 0 ? max : 5);
+            return fullMag;
+        }
+
+        return null;
     }
 }

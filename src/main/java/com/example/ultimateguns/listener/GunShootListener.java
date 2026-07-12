@@ -22,10 +22,13 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 右クリックで銃を発砲するリスナー (HitScan / RayTrace 方式)
@@ -33,6 +36,8 @@ import java.util.UUID;
 public class GunShootListener implements Listener {
 
     private final UltimateGuns plugin;
+    private final Map<UUID, Long> lastRightClickTime = new ConcurrentHashMap<>();
+    private final Map<UUID, BukkitTask> autoFireTasks = new ConcurrentHashMap<>();
 
     public GunShootListener(UltimateGuns plugin) {
         this.plugin = plugin;
@@ -114,8 +119,76 @@ public class GunShootListener implements Listener {
             return;
         }
 
+        // SMGの場合は連射タスクを開始または継続する（クライアントの右クリック連打制限4tickを超えて高速連射させる）
+        if (gunType == GunType.SMG) {
+            startOrUpdateAutoFire(player, gunType);
+        }
+
         // 発砲処理
         shoot(player, item, gunType, data, ammoCount);
+    }
+
+    /**
+     * SMGなど連射武器の自動連射タスクを開始または更新する
+     */
+    private void startOrUpdateAutoFire(Player player, GunType gunType) {
+        UUID uuid = player.getUniqueId();
+        lastRightClickTime.put(uuid, System.currentTimeMillis());
+
+        if (autoFireTasks.containsKey(uuid) && !autoFireTasks.get(uuid).isCancelled()) {
+            return;
+        }
+
+        BukkitTask task = new BukkitRunnable() {
+            @Override
+            public void run() {
+                Player p = plugin.getServer().getPlayer(uuid);
+                if (p == null || !p.isOnline() || p.isDead()) {
+                    cancelAutoFire(uuid);
+                    return;
+                }
+                Long lastClick = lastRightClickTime.get(uuid);
+                // 最後に右クリックパケットを受信してから250ms以上経過していたらホールド解除とみなす
+                if (lastClick == null || System.currentTimeMillis() - lastClick > 250L) {
+                    cancelAutoFire(uuid);
+                    return;
+                }
+                ItemStack mainItem = p.getInventory().getItemInMainHand();
+                if (!plugin.getGunItem().isGun(mainItem) || plugin.getGunItem().getGunType(mainItem) != gunType) {
+                    cancelAutoFire(uuid);
+                    return;
+                }
+                if (plugin.getReloadManager().isReloading(uuid, gunType)) {
+                    return;
+                }
+                if (plugin.getCooldownManager().isOnCooldown(uuid)) {
+                    return;
+                }
+                GunData data = plugin.getGunManager().getGunData(gunType);
+                if (data == null) {
+                    cancelAutoFire(uuid);
+                    return;
+                }
+                int currentAmmo = plugin.getGunItem().getAmmoCount(mainItem);
+                if (currentAmmo <= 0) {
+                    MessageUtil.sendActionBar(p, "&c⚠ 弾切れ！ &7[ &eShift+右クリック &7でリロード ]");
+                    p.playSound(p.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
+                    cancelAutoFire(uuid);
+                    return;
+                }
+                shoot(p, mainItem, gunType, data, currentAmmo);
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+
+        autoFireTasks.put(uuid, task);
+    }
+
+    private void cancelAutoFire(UUID uuid) {
+        BukkitTask task = autoFireTasks.remove(uuid);
+        if (task != null) {
+            task.cancel();
+        }
+        lastRightClickTime.remove(uuid);
     }
 
     /**

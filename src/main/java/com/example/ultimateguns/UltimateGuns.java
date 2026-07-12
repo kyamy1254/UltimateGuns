@@ -21,6 +21,7 @@ public class UltimateGuns extends JavaPlugin {
     private CooldownManager cooldownManager;
     private AmmoManager ammoManager;
     private ReloadManager reloadManager;
+    private com.example.ultimateguns.manager.RecipeManager recipeManager;
 
     @Override
     public void onEnable() {
@@ -33,6 +34,8 @@ public class UltimateGuns extends JavaPlugin {
         this.gunItem = new GunItem(this);
         this.ammoManager = new AmmoManager(this);
         this.reloadManager = new ReloadManager(this);
+        this.recipeManager = new com.example.ultimateguns.manager.RecipeManager(this);
+        this.recipeManager.registerRecipes();
 
         // リスナーの登録
         getServer().getPluginManager().registerEvents(new GunShootListener(this), this);
@@ -55,6 +58,9 @@ public class UltimateGuns extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (recipeManager != null) {
+            recipeManager.unregisterRecipes();
+        }
         // リロードタスクのキャンセル
         if (reloadManager != null) {
             reloadManager.cancelAll();
@@ -102,6 +108,13 @@ public class UltimateGuns extends JavaPlugin {
      */
     public ReloadManager getReloadManager() {
         return reloadManager;
+    }
+
+    /**
+     * @return レシピマネージャー
+     */
+    public com.example.ultimateguns.manager.RecipeManager getRecipeManager() {
+        return recipeManager;
     }
 
     /**
