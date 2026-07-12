@@ -7,6 +7,7 @@ import com.example.ultimateguns.util.MessageUtil;
 import com.example.ultimateguns.util.ParticleUtil;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -87,7 +88,7 @@ public class GunShootListener implements Listener {
             MessageUtil.send(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
                     "&c弾切れです！ &eShift+右クリック&cでリロードしてください。");
             // 空撃ち音
-            player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
+            player.playSound(player.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
             return;
         }
 
@@ -105,24 +106,35 @@ public class GunShootListener implements Listener {
         // 弾数を減らす
         plugin.getGunItem().setAmmoCount(gunItem, ammoCount - data.getAmmoPerShot());
 
-        // マズルフラッシュ + 発砲サウンド
+        // 発砲サウンド再生
         float volume = (float) plugin.getConfig().getDouble("effects.shoot-volume", 1.0);
         float pitch  = (float) plugin.getConfig().getDouble("effects.shoot-pitch", 1.0);
-        ParticleUtil.playMuzzleFlash(player, plugin.getLogger());
         ParticleUtil.playShootEffect(player, data.getSoundShoot(), data.getParticleShoot(), volume, pitch, plugin.getLogger());
+
+        // 手元右側の銃口位置を取得してマズルフラッシュを表示
+        Location muzzleLocation = ParticleUtil.getRightHandMuzzleLocation(player);
+        ParticleUtil.playMuzzleFlash(muzzleLocation, plugin.getLogger());
+
+        // 反動（リコイル）適用: 視点を跳ね上げる
+        if (data.getRecoilPitch() > 0 || data.getRecoilYaw() > 0) {
+            float newPitch = player.getLocation().getPitch() - data.getRecoilPitch();
+            float yawDelta = (float) ((Math.random() - 0.5) * 2.0 * data.getRecoilYaw());
+            float newYaw = player.getLocation().getYaw() + yawDelta;
+            player.setRotation(newYaw, Math.max(-90.0f, newPitch));
+        }
 
         // HitScan: ペレット数ぶんレイを飛ばす
         int pellets = Math.max(1, data.getPellets());
         for (int i = 0; i < pellets; i++) {
-            performHitScan(player, data);
+            performHitScan(player, data, muzzleLocation);
         }
     }
 
     /**
      * RayTrace による HitScan 判定。
-     * スプレッドをランダムに適用し、射程内のエンティティ・ブロックを即時判定する。
+     * 右側の銃口位置からの高視認性弾道を描画し、ヘッドショットや距離減衰判定を行う。
      */
-    private void performHitScan(Player player, GunData data) {
+    private void performHitScan(Player player, GunData data, Location muzzleLocation) {
         Location eyeLocation = player.getEyeLocation();
         Vector direction = eyeLocation.getDirection().clone();
 
@@ -149,8 +161,8 @@ public class GunShootListener implements Listener {
 
         if (result == null) {
             // どこにも当たらなかった場合でも弾道を描画
-            Location endLoc = eyeLocation.clone().add(direction.clone().multiply(data.getRange()));
-            ParticleUtil.playBulletTrail(eyeLocation, endLoc);
+            Location endLoc = muzzleLocation.clone().add(direction.clone().multiply(data.getRange()));
+            ParticleUtil.playBulletTrail(muzzleLocation, endLoc);
             return;
         }
 
@@ -161,27 +173,34 @@ public class GunShootListener implements Listener {
             double distance = eyeLocation.distance(hitLocation);
             double finalDamage = calculateFalloffDamage(data.getDamage(), distance, data.getRange());
 
+            // ヘッドショット判定（ヒット位置のY座標が、ターゲットの足元から目の高さ75%以上の位置か）
+            double hitHeight = hitLocation.getY() - target.getLocation().getY();
+            boolean isHeadshot = hitHeight >= target.getEyeHeight() * 0.75;
+
+            if (isHeadshot && data.getHeadshotMultiplier() > 1.0) {
+                finalDamage *= data.getHeadshotMultiplier();
+                player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.0f, 1.5f);
+                ParticleUtil.playHeadshotEffect(hitLocation);
+            } else {
+                ParticleUtil.playEntityHitEffect(hitLocation);
+            }
+
             // ダメージ適用
             target.damage(finalDamage, player);
 
-            // エンティティヒットエフェクト
-            ParticleUtil.playEntityHitEffect(hitLocation);
-            ParticleUtil.playBulletTrail(eyeLocation, hitLocation);
+            // 弾道描画
+            ParticleUtil.playBulletTrail(muzzleLocation, hitLocation);
 
         } else if (result.getHitBlock() != null) {
             // ブロックヒットエフェクト
             Location blockHit = result.getHitPosition().toLocation(player.getWorld());
             ParticleUtil.playHitEffect(blockHit);
-            ParticleUtil.playBulletTrail(eyeLocation, blockHit);
+            ParticleUtil.playBulletTrail(muzzleLocation, blockHit);
         }
     }
 
     /**
      * 距離減衰後のダメージを計算する
-     * @param baseDamage 基礎ダメージ
-     * @param distance   実際の距離
-     * @param maxRange   最大射程
-     * @return 減衰後ダメージ（最低 1.0）
      */
     private double calculateFalloffDamage(double baseDamage, double distance, double maxRange) {
         if (!plugin.getConfig().getBoolean("damage.falloff-enabled", true)) {

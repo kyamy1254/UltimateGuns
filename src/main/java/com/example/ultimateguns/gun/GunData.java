@@ -20,6 +20,10 @@ public class GunData {
     private final String soundShoot;
     private final String soundReload;
     private final String particleShoot;
+    private final int customModelData;
+    private final float recoilPitch;
+    private final float recoilYaw;
+    private final double headshotMultiplier;
 
     public GunData(
             GunType type,
@@ -36,7 +40,11 @@ public class GunData {
             double projectileSpeed,
             String soundShoot,
             String soundReload,
-            String particleShoot) {
+            String particleShoot,
+            int customModelData,
+            float recoilPitch,
+            float recoilYaw,
+            double headshotMultiplier) {
         this.type = type;
         this.displayName = displayName;
         this.damage = damage;
@@ -52,6 +60,10 @@ public class GunData {
         this.soundShoot = soundShoot;
         this.soundReload = soundReload;
         this.particleShoot = particleShoot;
+        this.customModelData = customModelData;
+        this.recoilPitch = recoilPitch;
+        this.recoilYaw = recoilYaw;
+        this.headshotMultiplier = headshotMultiplier;
     }
 
     public GunType getType() { return type; }
@@ -69,4 +81,8 @@ public class GunData {
     public String getSoundShoot() { return soundShoot; }
     public String getSoundReload() { return soundReload; }
     public String getParticleShoot() { return particleShoot; }
+    public int getCustomModelData() { return customModelData; }
+    public float getRecoilPitch() { return recoilPitch; }
+    public float getRecoilYaw() { return recoilYaw; }
+    public double getHeadshotMultiplier() { return headshotMultiplier; }
 }

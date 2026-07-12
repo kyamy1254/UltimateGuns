@@ -18,11 +18,15 @@ guns:
     reload-ticks: 40
     spread: 0.05
     projectile-speed: 3.0
+    custom-model-data: 1001
+    recoil-pitch: 2.5
+    recoil-yaw: 0.6
+    headshot-multiplier: 1.8
     sound-shoot: ENTITY_GENERIC_EXPLODE
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: SMOKE_LARGE
     lore:
-      - "&7ダメージ: &c6.0"
+      - "&7ダメージ: &c6.0 &8(ヘッドショット x1.8)"
       - "&7連射速度: &a速い"
       - "&7射程: &e30ブロック"
       - "&7弾薬: &bPistol Ammo"
@@ -42,11 +46,15 @@ guns:
     spread: 0.15
     pellets: 6
     projectile-speed: 2.5
+    custom-model-data: 1002
+    recoil-pitch: 4.0
+    recoil-yaw: 1.2
+    headshot-multiplier: 1.2
     sound-shoot: ENTITY_GENERIC_EXPLODE
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: SMOKE_LARGE
     lore:
-      - "&7ダメージ: &c4.0 x 6発"
+      - "&7ダメージ: &c4.0 x 6発 &8(ヘッドショット x1.2)"
       - "&7連射速度: &c遅い"
       - "&7射程: &e15ブロック"
       - "&7弾薬: &bShotgun Ammo"
@@ -65,11 +73,15 @@ guns:
     reload-ticks: 80
     spread: 0.01
     projectile-speed: 5.0
+    custom-model-data: 1003
+    recoil-pitch: 6.0
+    recoil-yaw: 0.8
+    headshot-multiplier: 2.5
     sound-shoot: ENTITY_GENERIC_EXPLODE
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: SMOKE_LARGE
     lore:
-      - "&7ダメージ: &c18.0"
+      - "&7ダメージ: &c18.0 &8(ヘッドショット x2.5)"
       - "&7連射速度: &4とても遅い"
       - "&7射程: &e80ブロック"
       - "&7弾薬: &bSniper Ammo"
@@ -88,11 +100,15 @@ guns:
     reload-ticks: 50
     spread: 0.1
     projectile-speed: 3.5
+    custom-model-data: 1004
+    recoil-pitch: 1.2
+    recoil-yaw: 0.5
+    headshot-multiplier: 1.5
     sound-shoot: ENTITY_GENERIC_EXPLODE
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: SMOKE_LARGE
     lore:
-      - "&7ダメージ: &c4.0"
+      - "&7ダメージ: &c4.0 &8(ヘッドショット x1.5)"
       - "&7連射速度: &a超速い"
       - "&7射程: &e25ブロック"
       - "&7弾薬: &bSMG Ammo"

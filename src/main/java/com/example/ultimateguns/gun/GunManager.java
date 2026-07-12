@@ -62,7 +62,11 @@ public class GunManager {
                     section.getDouble("projectile-speed", 3.0),
                     section.getString("sound-shoot", "ENTITY_GENERIC_EXPLODE"),
                     section.getString("sound-reload", "ITEM_ARMOR_EQUIP_IRON"),
-                    section.getString("particle-shoot", "SMOKE_LARGE")
+                    section.getString("particle-shoot", "SMOKE_LARGE"),
+                    section.getInt("custom-model-data", 0),
+                    (float) section.getDouble("recoil-pitch", 0.0),
+                    (float) section.getDouble("recoil-yaw", 0.0),
+                    section.getDouble("headshot-multiplier", 1.5)
             );
 
             gunDataMap.put(type, data);

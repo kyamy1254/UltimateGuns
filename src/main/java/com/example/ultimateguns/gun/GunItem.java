@@ -50,6 +50,11 @@ public class GunItem {
         // 表示名の設定
         meta.displayName(toLegacyComponent(data.getDisplayName()));
 
+        // CustomModelData の設定 (リソースパック対応)
+        if (data.getCustomModelData() > 0) {
+            meta.setCustomModelData(data.getCustomModelData());
+        }
+
         // Loreの設定（config から）
         List<String> loreStrings = plugin.getConfig().getStringList("guns." + type.getConfigKey() + ".lore");
         List<Component> lore = new ArrayList<>();
