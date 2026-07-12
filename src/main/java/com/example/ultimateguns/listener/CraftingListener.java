@@ -13,6 +13,7 @@ import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -110,6 +111,9 @@ public class CraftingListener implements Listener {
 
     @EventHandler
     public void onCraftItem(CraftItemEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
         CraftingInventory inv = event.getInventory();
         ItemStack[] matrix = inv.getMatrix();
 
@@ -158,43 +162,146 @@ public class CraftingListener implements Listener {
                     return;
                 }
 
-                // 片方（2つ目のマガジン）を残弾または空マガジンとしてクラフティンググリッドに残す処理
-                int slot2 = magSlots.get(1);
-                int remainderAmmo = Math.max(0, (ammo1 + ammo2) - max);
+                event.setCancelled(true); // バニラ/NMSの自動消費ループを完全停止
 
-                Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (event.getWhoClicked() instanceof Player player) {
-                        CraftingInventory currentInv = player.getOpenInventory().getTopInventory() instanceof CraftingInventory ci ? ci : null;
-                        if (currentInv != null) {
-                            ItemStack currentSlotItem = currentInv.getItem(slot2 + 1);
-                            if (currentSlotItem == null || currentSlotItem.getType() == Material.AIR) {
-                                ItemStack remainderMag = plugin.getGunItem().createAmmo(type1, 1);
-                                plugin.getGunItem().setMagazineAmmo(remainderMag, remainderAmmo);
-                                currentInv.setItem(slot2 + 1, remainderMag);
-                            } else {
-                                ItemStack remainderMag = plugin.getGunItem().createAmmo(type1, 1);
-                                plugin.getGunItem().setMagazineAmmo(remainderMag, remainderAmmo);
-                                player.getInventory().addItem(remainderMag);
-                            }
-                        } else {
-                            ItemStack remainderMag = plugin.getGunItem().createAmmo(type1, 1);
-                            plugin.getGunItem().setMagazineAmmo(remainderMag, remainderAmmo);
-                            player.getInventory().addItem(remainderMag);
+                ItemStack resultMag = plugin.getGunItem().createAmmo(type1, 1);
+                plugin.getGunItem().setMagazineAmmo(resultMag, combinedAmmo);
+
+                if (!event.isShiftClick()) {
+                    ItemStack cursor = event.getCursor();
+                    if (cursor != null && cursor.getType() != Material.AIR) {
+                        if (!cursor.isSimilar(resultMag) || cursor.getAmount() + 1 > cursor.getMaxStackSize()) {
+                            return;
+                        }
+                        cursor.setAmount(cursor.getAmount() + 1);
+                    } else {
+                        event.setCursor(resultMag);
+                    }
+                } else {
+                    HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(resultMag);
+                    if (!leftover.isEmpty()) {
+                        for (ItemStack drop : leftover.values()) {
+                            player.getWorld().dropItem(player.getLocation(), drop);
                         }
                     }
-                });
+                }
+
+                int slot0 = magSlots.get(0);
+                int slot1 = magSlots.get(1);
+                consumeOneItemFromSlot(inv, slot0);
+                consumeOneItemFromSlot(inv, slot1);
+
+                int remainderAmmo = Math.max(0, (ammo1 + ammo2) - max);
+                ItemStack remainderMag = plugin.getGunItem().createAmmo(type1, 1);
+                plugin.getGunItem().setMagazineAmmo(remainderMag, remainderAmmo);
+
+                ItemStack currentSlot1 = inv.getItem(slot1 + 1);
+                if (currentSlot1 == null || currentSlot1.getType() == Material.AIR) {
+                    inv.setItem(slot1 + 1, remainderMag);
+                } else {
+                    HashMap<Integer, ItemStack> leftoverRem = player.getInventory().addItem(remainderMag);
+                    if (!leftoverRem.isEmpty()) {
+                        for (ItemStack drop : leftoverRem.values()) {
+                            player.getWorld().dropItem(player.getLocation(), drop);
+                        }
+                    }
+                }
+
+                inv.setResult(new ItemStack(Material.AIR));
+                Bukkit.getScheduler().runTask(plugin, player::updateInventory);
                 return;
             }
         }
 
         // 2. マガジン充填クラフト（フルマガジンの作成）かどうかの検証
-        if (checkMagazineFillingRecipe(matrix) != null) {
-            // 充填クラフトの場合はバニラの通常クラフト（各スロットから1個ずつ消費して完成品を得る）をそのまま許可する
+        ItemStack fillingResult = checkMagazineFillingRecipe(matrix);
+        if (fillingResult != null) {
+            event.setCancelled(true); // バニラ/NMSのオンテイクやシフトクリック処理を完全停止（アンダーフロー・増殖の原因）
+
+            List<Integer> requiredSlots = new ArrayList<>();
+            for (int i = 0; i < matrix.length; i++) {
+                if (matrix[i] != null && matrix[i].getType() != Material.AIR && matrix[i].getAmount() > 0) {
+                    requiredSlots.add(i);
+                }
+            }
+
+            if (!event.isShiftClick()) {
+                ItemStack cursor = event.getCursor();
+                if (cursor != null && cursor.getType() != Material.AIR) {
+                    if (!cursor.isSimilar(fillingResult) || cursor.getAmount() + fillingResult.getAmount() > cursor.getMaxStackSize()) {
+                        return;
+                    }
+                    cursor.setAmount(cursor.getAmount() + fillingResult.getAmount());
+                } else {
+                    event.setCursor(fillingResult.clone());
+                }
+
+                for (int slot : requiredSlots) {
+                    consumeOneItemFromSlot(inv, slot);
+                }
+            } else {
+                int maxPossibleCrafts = Integer.MAX_VALUE;
+                for (int slot : requiredSlots) {
+                    ItemStack slotItem = matrix[slot];
+                    if (slotItem != null && slotItem.getType() != Material.AIR && slotItem.getAmount() > 0) {
+                        maxPossibleCrafts = Math.min(maxPossibleCrafts, slotItem.getAmount());
+                    } else {
+                        maxPossibleCrafts = 0;
+                        break;
+                    }
+                }
+
+                if (maxPossibleCrafts <= 0) {
+                    return;
+                }
+
+                int craftedCount = 0;
+                for (int c = 0; c < maxPossibleCrafts; c++) {
+                    HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(fillingResult.clone());
+                    if (!leftover.isEmpty()) {
+                        for (ItemStack drop : leftover.values()) {
+                            player.getWorld().dropItem(player.getLocation(), drop);
+                        }
+                        craftedCount++;
+                        break;
+                    }
+                    craftedCount++;
+                }
+
+                if (craftedCount > 0) {
+                    for (int slot : requiredSlots) {
+                        consumeItemsFromSlot(inv, slot, craftedCount);
+                    }
+                }
+            }
+
+            inv.setResult(new ItemStack(Material.AIR));
+            Bukkit.getScheduler().runTask(plugin, player::updateInventory);
             return;
         }
 
         // それ以外のクラフトに弾薬/マガジンが使われようとした場合はキャンセル
         event.setCancelled(true);
+    }
+
+    private void consumeOneItemFromSlot(CraftingInventory inv, int matrixIndex) {
+        consumeItemsFromSlot(inv, matrixIndex, 1);
+    }
+
+    private void consumeItemsFromSlot(CraftingInventory inv, int matrixIndex, int count) {
+        int invSlot = matrixIndex + 1;
+        ItemStack item = inv.getItem(invSlot);
+        if (item != null && item.getType() != Material.AIR && item.getAmount() > 0) {
+            int newAmount = item.getAmount() - count;
+            if (newAmount <= 0) {
+                inv.setItem(invSlot, new ItemStack(Material.AIR));
+            } else {
+                item.setAmount(newAmount);
+                inv.setItem(invSlot, item);
+            }
+        } else {
+            inv.setItem(invSlot, new ItemStack(Material.AIR));
+        }
     }
 
     /**
