@@ -71,9 +71,58 @@ public class AmmoManager {
             if (item == null) continue;
             if (!plugin.getGunItem().isAmmo(item)) continue;
             if (!ammoType.equals(plugin.getGunItem().getAmmoType(item))) continue;
-            count += item.getAmount();
+            if (plugin.getGunItem().isMagazine(item)) {
+                if (plugin.getGunItem().getMagazineAmmo(item) > 0) {
+                    count += item.getAmount();
+                }
+            } else {
+                count += item.getAmount();
+            }
         }
         return count;
+    }
+
+    /**
+     * インベントリ内から残弾数1以上の最適なマガジンアイテムを検索して返す
+     * @param player プレイヤー
+     * @param ammoType 弾薬種
+     * @return 残弾が最も多いマガジンアイテム、なければnull
+     */
+    public ItemStack findBestMagazine(Player player, AmmoType ammoType) {
+        ItemStack bestItem = null;
+        int maxAmmo = -1;
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item == null) continue;
+            if (!plugin.getGunItem().isAmmo(item)) continue;
+            if (!ammoType.equals(plugin.getGunItem().getAmmoType(item))) continue;
+            if (!plugin.getGunItem().isMagazine(item)) continue;
+
+            int ammo = plugin.getGunItem().getMagazineAmmo(item);
+            if (ammo > 0 && ammo > maxAmmo) {
+                maxAmmo = ammo;
+                bestItem = item;
+            }
+        }
+        return bestItem;
+    }
+
+    /**
+     * インベントリ内の特定のアイテムスタックを1個消費する
+     */
+    public void consumeOneItem(Player player, ItemStack targetItem) {
+        if (targetItem == null) return;
+        ItemStack[] contents = player.getInventory().getContents();
+        for (int i = 0; i < contents.length; i++) {
+            ItemStack item = contents[i];
+            if (item != null && item.equals(targetItem)) {
+                if (item.getAmount() > 1) {
+                    item.setAmount(item.getAmount() - 1);
+                } else {
+                    player.getInventory().setItem(i, null);
+                }
+                break;
+            }
+        }
     }
 
     /**

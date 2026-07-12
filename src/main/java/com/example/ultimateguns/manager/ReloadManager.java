@@ -63,10 +63,18 @@ public class ReloadManager {
             return;
         }
 
-        int inventoryAmmo = plugin.getAmmoManager().countInventoryAmmo(player, data.getAmmoType());
-        if (inventoryAmmo <= 0) {
-            MessageUtil.sendActionBar(player, "&c✖ 弾薬がありません！ &7[" + data.getAmmoType().getConfigKey() + "]");
-            return;
+        if (data.isIncrementalReload()) {
+            int inventoryAmmo = plugin.getAmmoManager().countInventoryAmmo(player, data.getAmmoType());
+            if (inventoryAmmo <= 0) {
+                MessageUtil.sendActionBar(player, "&c✖ 弾薬がありません！ &7[" + data.getAmmoType().getConfigKey() + "]");
+                return;
+            }
+        } else {
+            ItemStack bestMag = plugin.getAmmoManager().findBestMagazine(player, data.getAmmoType());
+            if (bestMag == null) {
+                MessageUtil.sendActionBar(player, "&c✖ 装填可能なマガジンがありません！ &7[" + data.getAmmoType().getConfigKey() + "]");
+                return;
+            }
         }
 
         MessageUtil.sendActionBar(player, "&e⚡ リロード中... &7[" + String.format("%.1f", data.getReloadTicks() / 20.0) + "秒]");
@@ -129,7 +137,7 @@ public class ReloadManager {
             reloadData.task = task;
             reloadingPlayers.computeIfAbsent(uuid, k -> new HashMap<>()).put(gunType, reloadData);
         } else {
-            // 通常銃：一括リロード
+            // 通常銃：一括リロード (マガジン交換)
             BukkitTask task = new BukkitRunnable() {
                 @Override
                 public void run() {
@@ -175,10 +183,33 @@ public class ReloadManager {
         if (p == null || !p.isOnline()) return;
 
         int currentCount = plugin.getGunItem().getAmmoCount(data.item);
-        int newAmmo = plugin.getAmmoManager().reloadGun(p, data.gunType, currentCount);
-        plugin.getGunItem().setAmmoCount(data.item, newAmmo);
 
-        MessageUtil.sendActionBar(p, "&a✔ リロード完了！ &7[&f " + newAmmo + " &8/ &7" + data.gunData.getMagazineSize() + " &7]");
+        ItemStack bestMag = plugin.getAmmoManager().findBestMagazine(p, data.gunData.getAmmoType());
+        if (bestMag != null) {
+            int magAmmo = plugin.getGunItem().getMagazineAmmo(bestMag);
+            plugin.getAmmoManager().consumeOneItem(p, bestMag);
+
+            // 新しいマガジンを銃に装填
+            plugin.getGunItem().setAmmoCount(data.item, magAmmo);
+
+            // 旧マガジンの返却処理
+            ItemStack returnMag = plugin.getGunItem().createAmmo(data.gunData.getAmmoType(), 1);
+            if (currentCount > 0) {
+                // タクティカルリロード（残弾を記録したマガジンを返却）
+                plugin.getGunItem().setMagazineAmmo(returnMag, currentCount);
+            } else {
+                // エマージェンシーリロード（空のマガジンを返却）
+                plugin.getGunItem().setMagazineAmmo(returnMag, 0);
+            }
+            p.getInventory().addItem(returnMag);
+
+            MessageUtil.sendActionBar(p, "&a✔ リロード完了！ &7[&f " + magAmmo + " &8/ &7" + data.gunData.getMagazineSize() + " &7]");
+        } else {
+            // マガジンがない場合はフォールバック
+            int newAmmo = plugin.getAmmoManager().reloadGun(p, data.gunType, currentCount);
+            plugin.getGunItem().setAmmoCount(data.item, newAmmo);
+            MessageUtil.sendActionBar(p, "&a✔ リロード完了！ &7[&f " + newAmmo + " &8/ &7" + data.gunData.getMagazineSize() + " &7]");
+        }
 
         try {
             String completeSoundName = plugin.getConfig().getString("effects.reload-complete-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");

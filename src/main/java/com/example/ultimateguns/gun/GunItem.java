@@ -23,6 +23,10 @@ public class GunItem {
     public static final String AMMO_COUNT_KEY = "ammo_count";
     /** PDCキー: 弾薬種識別 */
     public static final String AMMO_TYPE_KEY = "ammo_type";
+    /** PDCキー: マガジン残弾数 */
+    public static final String MAG_AMMO_KEY = "mag_ammo";
+    /** PDCキー: マガジン最大弾数 */
+    public static final String MAG_MAX_AMMO_KEY = "mag_max_ammo";
 
     private final UltimateGuns plugin;
 
@@ -113,8 +117,88 @@ public class GunItem {
         NamespacedKey ammoTypeKey = new NamespacedKey(plugin, AMMO_TYPE_KEY);
         meta.getPersistentDataContainer().set(ammoTypeKey, PersistentDataType.STRING, ammoType.getConfigKey());
 
+        int magazineSize = plugin.getConfig().getInt(configKey + ".magazine-size", 0);
+        if (magazineSize > 0) {
+            NamespacedKey magAmmoKey = new NamespacedKey(plugin, MAG_AMMO_KEY);
+            NamespacedKey magMaxAmmoKey = new NamespacedKey(plugin, MAG_MAX_AMMO_KEY);
+            meta.getPersistentDataContainer().set(magAmmoKey, PersistentDataType.INTEGER, magazineSize);
+            meta.getPersistentDataContainer().set(magMaxAmmoKey, PersistentDataType.INTEGER, magazineSize);
+
+            int cmdFull = plugin.getConfig().getInt(configKey + ".custom-model-data", 0);
+            if (cmdFull > 0) {
+                meta.setCustomModelData(cmdFull);
+            }
+
+            meta.displayName(toLegacyComponent(displayName + " &8[&e" + magazineSize + " &8/ &7" + magazineSize + "&8]"));
+            lore.add(toLegacyComponent(""));
+            lore.add(toLegacyComponent("&7残弾数: &f" + magazineSize + "/" + magazineSize));
+            meta.lore(lore);
+        }
+
         item.setItemMeta(meta);
         return item;
+    }
+
+    public boolean isMagazine(ItemStack item) {
+        if (!isAmmo(item)) return false;
+        ItemMeta meta = item.getItemMeta();
+        NamespacedKey key = new NamespacedKey(plugin, MAG_AMMO_KEY);
+        return meta.getPersistentDataContainer().has(key, PersistentDataType.INTEGER);
+    }
+
+    public int getMagazineAmmo(ItemStack item) {
+        if (!isMagazine(item)) return 0;
+        ItemMeta meta = item.getItemMeta();
+        NamespacedKey key = new NamespacedKey(plugin, MAG_AMMO_KEY);
+        Integer count = meta.getPersistentDataContainer().get(key, PersistentDataType.INTEGER);
+        return count != null ? count : 0;
+    }
+
+    public int getMagazineMaxAmmo(ItemStack item) {
+        if (!isMagazine(item)) return 0;
+        ItemMeta meta = item.getItemMeta();
+        NamespacedKey key = new NamespacedKey(plugin, MAG_MAX_AMMO_KEY);
+        Integer max = meta.getPersistentDataContainer().get(key, PersistentDataType.INTEGER);
+        return max != null ? max : 0;
+    }
+
+    public void setMagazineAmmo(ItemStack item, int count) {
+        if (!isMagazine(item)) return;
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return;
+
+        AmmoType ammoType = getAmmoType(item);
+        if (ammoType == null) return;
+
+        String configKey = "ammo." + ammoType.getConfigKey();
+        int max = getMagazineMaxAmmo(item);
+        count = Math.max(0, Math.min(count, max));
+
+        NamespacedKey key = new NamespacedKey(plugin, MAG_AMMO_KEY);
+        meta.getPersistentDataContainer().set(key, PersistentDataType.INTEGER, count);
+
+        String displayName = plugin.getConfig().getString(configKey + ".display-name", ammoType.getConfigKey());
+        if (count <= 0) {
+            meta.displayName(toLegacyComponent(displayName + " &8[&c" + count + " &8/ &7" + max + "&8]"));
+            int cmdEmpty = plugin.getConfig().getInt(configKey + ".custom-model-data-empty", 0);
+            if (cmdEmpty > 0) {
+                meta.setCustomModelData(cmdEmpty);
+            }
+        } else {
+            meta.displayName(toLegacyComponent(displayName + " &8[&e" + count + " &8/ &7" + max + "&8]"));
+            int cmdFull = plugin.getConfig().getInt(configKey + ".custom-model-data", 0);
+            if (cmdFull > 0) {
+                meta.setCustomModelData(cmdFull);
+            }
+        }
+
+        List<Component> lore = meta.lore();
+        if (lore != null && !lore.isEmpty()) {
+            lore.set(lore.size() - 1, toLegacyComponent("&7残弾数: &f" + count + "/" + max));
+            meta.lore(lore);
+        }
+
+        item.setItemMeta(meta);
     }
 
     /**

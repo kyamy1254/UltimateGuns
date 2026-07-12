@@ -131,25 +131,35 @@ guns:
 # 弾薬設定
 ammo:
   PISTOL_AMMO:
-    display-name: "&f拳銃弾薬 &7(Pistol Ammo)"
-    material: IRON_NUGGET
+    display-name: "&f拳銃マガジン &7(Pistol Magazine)"
+    material: YELLOW_DYE
+    custom-model-data: 1010
+    custom-model-data-empty: 1011
+    magazine-size: 15
     lore:
-      - "&7拳銃用の弾薬"
+      - "&7拳銃用のマガジン"
   SHOTGUN_AMMO:
-    display-name: "&6散弾薬 &7(Shotgun Ammo)"
-    material: GOLD_NUGGET
+    display-name: "&6散弾薬 &7(Shotgun Birdshot)"
+    material: RED_DYE
+    custom-model-data: 1020
     lore:
-      - "&7ショットガン用の弾薬"
+      - "&7ショットガン用のバードショット弾"
   SNIPER_AMMO:
-    display-name: "&9狙撃弾薬 &7(Sniper Ammo)"
-    material: DIAMOND
+    display-name: "&9狙撃マガジン &7(Sniper Magazine)"
+    material: BLUE_DYE
+    custom-model-data: 1030
+    custom-model-data-empty: 1031
+    magazine-size: 5
     lore:
-      - "&7スナイパーライフル用の弾薬"
+      - "&7スナイパー用のマガジン"
   SMG_AMMO:
-    display-name: "&aSMG弾薬 &7(SMG Ammo)"
-    material: GOLD_INGOT
+    display-name: "&aSMGマガジン &7(SMG Magazine)"
+    material: GREEN_DYE
+    custom-model-data: 1040
+    custom-model-data-empty: 1041
+    magazine-size: 30
     lore:
-      - "&7SMG用の弾薬"
+      - "&7SMG用のマガジン"
 
 # ダメージ設定
 damage:

@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/blue_dye"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1030
+      },
+      "model": "ultimateguns:item/sniper_mag_full"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1031
+      },
+      "model": "ultimateguns:item/sniper_mag_empty"
+    }
+  ]
+}
