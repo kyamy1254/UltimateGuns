@@ -137,13 +137,51 @@ public class ReloadManager {
             reloadData.task = task;
             reloadingPlayers.computeIfAbsent(uuid, k -> new HashMap<>()).put(gunType, reloadData);
         } else {
-            // 通常銃：一括リロード (マガジン交換)
+            // 通常銃：マガジン着脱＆スライド／チャージングハンドル操作の多段階サウンド演出
+            int totalTicks = Math.max(10, data.getReloadTicks());
+            int stepRemove = 1;
+            int stepInsert = Math.max(4, (int) (totalTicks * 0.40));
+            int stepCockPull = Math.max(7, (int) (totalTicks * 0.75));
+            int stepCockRelease = Math.max(9, (int) (totalTicks * 0.88));
+
             BukkitTask task = new BukkitRunnable() {
+                int elapsed = 0;
+
                 @Override
                 public void run() {
-                    completeReload(uuid, gunType);
+                    if (!player.isOnline()) {
+                        cancel();
+                        cancelReload(uuid, gunType);
+                        return;
+                    }
+
+                    elapsed++;
+
+                    if (elapsed == stepRemove) {
+                        // 1. マガジンを抜く音（マガジンキャッチと抜き出し）
+                        player.playSound(player.getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_IRON, 1.0f, 1.2f);
+                        player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_PISTON_EXTEND, 0.8f, 1.8f);
+                    } else if (elapsed == stepInsert) {
+                        // 2. マガジンを挿す／ロックする音
+                        player.playSound(player.getLocation(), org.bukkit.Sound.ITEM_FLINTANDSTEEL_USE, 1.0f, 1.0f);
+                        player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_PISTON_CONTRACT, 0.9f, 1.5f);
+                        player.playSound(player.getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_CHAIN, 0.8f, 1.4f);
+                    } else if (elapsed == stepCockPull) {
+                        // 3. スライド／チャージングハンドルを引く音
+                        player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.9f, 1.8f);
+                        player.playSound(player.getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_NETHERITE, 0.7f, 1.5f);
+                    } else if (elapsed == stepCockRelease) {
+                        // 4. スライド／チャージングハンドルが戻って弾をチャンバーに送り込む音（ジャキン！）
+                        player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_ANVIL_LAND, 0.4f, 2.0f);
+                        player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.8f, 2.0f);
+                    }
+
+                    if (elapsed >= totalTicks) {
+                        cancel();
+                        completeReload(uuid, gunType);
+                    }
                 }
-            }.runTaskLater(plugin, data.getReloadTicks());
+            }.runTaskTimer(plugin, 1, 1);
 
             reloadData.task = task;
             reloadingPlayers.computeIfAbsent(uuid, k -> new HashMap<>()).put(gunType, reloadData);

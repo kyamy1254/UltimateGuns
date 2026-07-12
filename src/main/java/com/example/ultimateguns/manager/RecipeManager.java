@@ -35,25 +35,27 @@ public class RecipeManager {
         // 既存の登録をクリア
         unregisterRecipes();
 
-        // 1. ピストル用空マガジン x3 (鉄塊 x3 縦並び)
+        // 1. ピストル用空マガジン x3 (1列並び: 上＝鉄塊、中・下＝鉄インゴット)
         try {
             ItemStack emptyPistol = plugin.getGunItem().createAmmo(AmmoType.PISTOL_AMMO, 3);
             plugin.getGunItem().setMagazineAmmo(emptyPistol, 0);
             ShapedRecipe pistolRecipe = new ShapedRecipe(keyPistolEmpty, emptyPistol);
-            pistolRecipe.shape("I", "I", "I");
-            pistolRecipe.setIngredient('I', Material.IRON_NUGGET);
+            pistolRecipe.shape("N", "I", "I");
+            pistolRecipe.setIngredient('N', Material.IRON_NUGGET);
+            pistolRecipe.setIngredient('I', Material.IRON_INGOT);
             Bukkit.addRecipe(pistolRecipe);
         } catch (Exception e) {
             plugin.getLogger().warning("ピストル用空マガジンレシピの登録に失敗しました: " + e.getMessage());
         }
 
-        // 2. SMG用空マガジン x3 (鉄塊 x6 2列並び)
+        // 2. SMG用空マガジン x3 (2列並び: 上＝鉄塊x2、中・下＝鉄インゴットx4)
         try {
             ItemStack emptySmg = plugin.getGunItem().createAmmo(AmmoType.SMG_AMMO, 3);
             plugin.getGunItem().setMagazineAmmo(emptySmg, 0);
             ShapedRecipe smgRecipe = new ShapedRecipe(keySmgEmpty, emptySmg);
-            smgRecipe.shape("II", "II", "II");
-            smgRecipe.setIngredient('I', Material.IRON_NUGGET);
+            smgRecipe.shape("NN", "II", "II");
+            smgRecipe.setIngredient('N', Material.IRON_NUGGET);
+            smgRecipe.setIngredient('I', Material.IRON_INGOT);
             Bukkit.addRecipe(smgRecipe);
         } catch (Exception e) {
             plugin.getLogger().warning("SMG用空マガジンレシピの登録に失敗しました: " + e.getMessage());

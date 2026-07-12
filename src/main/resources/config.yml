@@ -47,7 +47,7 @@ guns:
     ammo-type: SHOTGUN_AMMO
     ammo-per-shot: 1
     magazine-size: 6
-    reload-ticks: 60
+    reload-ticks: 90
     spread: 0.08
     pellets: 6
     projectile-speed: 2.5

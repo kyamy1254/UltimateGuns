@@ -70,8 +70,20 @@ public class CraftingListener implements Listener {
                 int ammo2 = plugin.getGunItem().getMagazineAmmo(mag2);
                 int max = plugin.getGunItem().getMagazineMaxAmmo(mag1);
 
+                // 片方または両方が空（ammo <= 0）、または両方が満タン（ammo >= max）の場合はクラフト不可
+                if (ammo1 <= 0 || ammo2 <= 0 || (ammo1 >= max && ammo2 >= max)) {
+                    inv.setResult(new ItemStack(Material.AIR));
+                    return;
+                }
+
                 // 2つのマガジンの残弾を合計し、上限を超えない範囲でまとめたマガジンを結果に設定
                 int combinedAmmo = Math.min(ammo1 + ammo2, max);
+
+                // 残弾が変化しない（片方から弾が一切移動しないなど）場合もキャンセル
+                if (combinedAmmo == Math.max(ammo1, ammo2)) {
+                    inv.setResult(new ItemStack(Material.AIR));
+                    return;
+                }
 
                 ItemStack resultMag = plugin.getGunItem().createAmmo(type1, 1);
                 plugin.getGunItem().setMagazineAmmo(resultMag, combinedAmmo);
@@ -127,20 +139,43 @@ public class CraftingListener implements Listener {
             AmmoType type2 = plugin.getGunItem().getAmmoType(mag2);
 
             if (type1 != null && type1 == type2 && mag1.getAmount() == 1 && mag2.getAmount() == 1) {
-                // 片方（2つ目のマガジン）を空のマガジンとしてクラフティンググリッドに残す処理
+                int ammo1 = plugin.getGunItem().getMagazineAmmo(mag1);
+                int ammo2 = plugin.getGunItem().getMagazineAmmo(mag2);
+                int max = plugin.getGunItem().getMagazineMaxAmmo(mag1);
+
+                if (ammo1 <= 0 || ammo2 <= 0 || (ammo1 >= max && ammo2 >= max)) {
+                    event.setCancelled(true);
+                    return;
+                }
+
+                int combinedAmmo = Math.min(ammo1 + ammo2, max);
+                if (combinedAmmo == Math.max(ammo1, ammo2)) {
+                    event.setCancelled(true);
+                    return;
+                }
+
+                // 片方（2つ目のマガジン）を残弾または空マガジンとしてクラフティンググリッドに残す処理
                 int slot2 = magSlots.get(1);
+                int remainderAmmo = Math.max(0, (ammo1 + ammo2) - max);
 
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (event.getWhoClicked() instanceof Player player) {
                         CraftingInventory currentInv = player.getOpenInventory().getTopInventory() instanceof CraftingInventory ci ? ci : null;
                         if (currentInv != null) {
-                            ItemStack emptyMag = plugin.getGunItem().createAmmo(type1, 1);
-                            plugin.getGunItem().setMagazineAmmo(emptyMag, 0);
-                            currentInv.setItem(slot2 + 1, emptyMag);
+                            ItemStack currentSlotItem = currentInv.getItem(slot2 + 1);
+                            if (currentSlotItem == null || currentSlotItem.getType() == Material.AIR) {
+                                ItemStack remainderMag = plugin.getGunItem().createAmmo(type1, 1);
+                                plugin.getGunItem().setMagazineAmmo(remainderMag, remainderAmmo);
+                                currentInv.setItem(slot2 + 1, remainderMag);
+                            } else {
+                                ItemStack remainderMag = plugin.getGunItem().createAmmo(type1, 1);
+                                plugin.getGunItem().setMagazineAmmo(remainderMag, remainderAmmo);
+                                player.getInventory().addItem(remainderMag);
+                            }
                         } else {
-                            ItemStack emptyMag = plugin.getGunItem().createAmmo(type1, 1);
-                            plugin.getGunItem().setMagazineAmmo(emptyMag, 0);
-                            player.getInventory().addItem(emptyMag);
+                            ItemStack remainderMag = plugin.getGunItem().createAmmo(type1, 1);
+                            plugin.getGunItem().setMagazineAmmo(remainderMag, remainderAmmo);
+                            player.getInventory().addItem(remainderMag);
                         }
                     }
                 });
