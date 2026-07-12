@@ -43,7 +43,7 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase()) {
             case "give" -> handleGive(sender, args);
             case "ammo" -> handleAmmo(sender, args);
-            case "reload" -> handleReload(sender);
+            case "reload" -> handleReload(sender, args);
             case "list" -> handleList(sender);
             default -> sendHelp(sender);
         }
@@ -150,13 +150,17 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
     }
 
     /**
-     * /guns reload
-     * プラグインの設定をリロードする
+     * /guns reload [force]
+     * プラグインの設定をリロードする（force指定時はデフォルト設定で上書き）
      */
-    private void handleReload(CommandSender sender) {
+    private void handleReload(CommandSender sender, String[] args) {
         if (!sender.hasPermission("ultimateguns.reload")) {
             MessageUtil.send(sender, prefix, "&c権限が不足しています。");
             return;
+        }
+        if (args.length >= 2 && args[1].equalsIgnoreCase("force")) {
+            plugin.saveResource("config.yml", true);
+            MessageUtil.send(sender, prefix, "&e設定ファイルをデフォルト設定で上書きリセットしました。");
         }
         plugin.reloadConfig();
         plugin.getGunManager().loadGuns();
