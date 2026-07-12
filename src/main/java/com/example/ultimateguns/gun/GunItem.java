@@ -47,8 +47,8 @@ public class GunItem {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
-        // 表示名の設定
-        meta.displayName(toLegacyComponent(data.getDisplayName()));
+        // 表示名の設定（アイテム名に初期弾数を表示）
+        meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + data.getMagazineSize() + " &8/ &7" + data.getMagazineSize() + "&8]"));
 
         // CustomModelData の設定 (リソースパック対応)
         if (data.getCustomModelData() > 0) {
@@ -178,6 +178,13 @@ public class GunItem {
                             toLegacyComponent("&7弾数: &f" + count + "/" + data.getMagazineSize()));
                     meta.lore(lore);
                 }
+                // アイテムの表示名にも現在の弾数を表示
+                if (count <= 0) {
+                    meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&c" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
+                } else {
+                    meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
+                }
+
                 // 玉切れ時・通常時の CustomModelData テクスチャ切り替え
                 if (count <= 0 && data.getCustomModelDataEmpty() > 0) {
                     meta.setCustomModelData(data.getCustomModelDataEmpty());
@@ -190,15 +197,32 @@ public class GunItem {
     }
 
     /**
-     * 指定した銃アイテムに CustomModelData を適用する（リロード時等のテクスチャ切り替え用）
+     * リロード開始/キャンセル時などにアイテム表示名とテクスチャ状態を更新する
      */
-    public void applyCustomModelData(ItemStack item, int customModelData) {
-        if (!isGun(item) || customModelData <= 0) return;
+    public void setReloadingState(ItemStack item, boolean reloading) {
+        if (!isGun(item)) return;
         ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
-            meta.setCustomModelData(customModelData);
-            item.setItemMeta(meta);
+        GunType type = getGunType(item);
+        if (type == null || meta == null) return;
+        GunData data = plugin.getGunManager().getGunData(type);
+        if (data == null) return;
+
+        if (reloading) {
+            meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&6⚡ RELOADING...&8]"));
+            if (data.getCustomModelDataReload() > 0) {
+                meta.setCustomModelData(data.getCustomModelDataReload());
+            }
+        } else {
+            int count = getAmmoCount(item);
+            if (count <= 0) {
+                meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&c" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
+                if (data.getCustomModelDataEmpty() > 0) meta.setCustomModelData(data.getCustomModelDataEmpty());
+            } else {
+                meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
+                if (data.getCustomModelData() > 0) meta.setCustomModelData(data.getCustomModelData());
+            }
         }
+        item.setItemMeta(meta);
     }
 
     /**

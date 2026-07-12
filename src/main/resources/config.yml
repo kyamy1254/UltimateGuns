@@ -3,7 +3,7 @@
 # ========================================
 
 # 設定ファイルバージョン（自動更新用）
-config-version: 3
+config-version: 4
 
 # メッセージプレフィックス
 prefix: "&8[&6UltimateGuns&8]&r"
@@ -158,6 +158,13 @@ damage:
 
 # エフェクト設定
 effects:
+  # 銃を発砲した際の反動（リコイル）で視点（カメラ角度）を強制移動させるか
+  # ※アンチチートプラグイン（Vulcan, Grim, Spartan等）導入環境では視点の強制移動が
+  #   Aimbot/BadPacketsと誤検知される場合があるため、デフォルトで false（無効）にしています。
+  enable-camera-recoil: false
+  # 視点移動の代わりに、発砲時に少し後ろへ押し戻される物理的な反動（ノックバック）を適用するか
+  enable-knockback-recoil: true
+  knockback-recoil-strength: 0.08
   # 発砲時のサウンド音量・ピッチ (軽めでシャープな銃撃音に調整)
   shoot-volume: 0.9
   shoot-pitch: 1.4

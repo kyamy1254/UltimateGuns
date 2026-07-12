@@ -19,21 +19,27 @@ import java.util.UUID;
 public class ReloadManager {
 
     private final UltimateGuns plugin;
-    private final Map<UUID, ReloadData> reloadingPlayers = new HashMap<>();
+    private final Map<UUID, Map<GunType, ReloadData>> reloadingPlayers = new HashMap<>();
 
     public ReloadManager(UltimateGuns plugin) {
         this.plugin = plugin;
     }
 
     public boolean isReloading(UUID uuid) {
-        return reloadingPlayers.containsKey(uuid);
+        Map<GunType, ReloadData> map = reloadingPlayers.get(uuid);
+        return map != null && !map.isEmpty();
+    }
+
+    public boolean isReloading(UUID uuid, GunType gunType) {
+        Map<GunType, ReloadData> map = reloadingPlayers.get(uuid);
+        return map != null && map.containsKey(gunType);
     }
 
     public void startReload(Player player, GunType gunType, ItemStack handItem) {
         UUID uuid = player.getUniqueId();
 
-        if (isReloading(uuid)) {
-            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&c既にリロード中です！");
+        if (isReloading(uuid, gunType)) {
+            MessageUtil.sendActionBar(player, "&c⚠ 既にリロード中です！");
             return;
         }
 
@@ -42,17 +48,17 @@ public class ReloadManager {
 
         int currentAmmo = plugin.getGunItem().getAmmoCount(handItem);
         if (currentAmmo >= data.getMagazineSize()) {
-            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&e弾薬は満タンです！");
+            MessageUtil.sendActionBar(player, "&a✔ 弾薬は満タンです！");
             return;
         }
 
         int inventoryAmmo = plugin.getAmmoManager().countInventoryAmmo(player, data.getAmmoType());
         if (inventoryAmmo <= 0) {
-            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&c弾薬がありません！ &7(" + data.getAmmoType().getConfigKey() + ")");
+            MessageUtil.sendActionBar(player, "&c✖ 弾薬がありません！ &7[" + data.getAmmoType().getConfigKey() + "]");
             return;
         }
 
-        MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&eリロード中... &7(" + (data.getReloadTicks() / 20.0) + "秒)");
+        MessageUtil.sendActionBar(player, "&e⚡ リロード中... &7[" + String.format("%.1f", data.getReloadTicks() / 20.0) + "秒]");
 
         try {
             org.bukkit.Sound reloadSound = org.bukkit.Sound.valueOf(data.getSoundReload());
@@ -64,26 +70,27 @@ public class ReloadManager {
         // ホットバーにクールダウンのグレーオーバーレイを表示してリロード感を出す
         player.setCooldown(handItem.getType(), data.getReloadTicks());
 
-        // リロード中の CustomModelData テクスチャを適用
-        if (data.getCustomModelDataReload() > 0) {
-            plugin.getGunItem().applyCustomModelData(handItem, data.getCustomModelDataReload());
-        }
+        // リロード中のアイテム名表示および CustomModelData テクスチャを適用
+        plugin.getGunItem().setReloadingState(handItem, true);
 
         ReloadData reloadData = new ReloadData(player, handItem, gunType, data);
 
         BukkitTask task = new BukkitRunnable() {
             @Override
             public void run() {
-                completeReload(uuid);
+                completeReload(uuid, gunType);
             }
         }.runTaskLater(plugin, data.getReloadTicks());
 
         reloadData.task = task;
-        reloadingPlayers.put(uuid, reloadData);
+        reloadingPlayers.computeIfAbsent(uuid, k -> new HashMap<>()).put(gunType, reloadData);
     }
 
-    private void completeReload(UUID uuid) {
-        ReloadData data = reloadingPlayers.remove(uuid);
+    private void completeReload(UUID uuid, GunType gunType) {
+        Map<GunType, ReloadData> map = reloadingPlayers.get(uuid);
+        if (map == null) return;
+        ReloadData data = map.remove(gunType);
+        if (map.isEmpty()) reloadingPlayers.remove(uuid);
         if (data == null) return;
 
         Player p = plugin.getServer().getPlayer(uuid);
@@ -93,8 +100,7 @@ public class ReloadManager {
         int newAmmo = plugin.getAmmoManager().reloadGun(p, data.gunType, currentCount);
         plugin.getGunItem().setAmmoCount(data.item, newAmmo);
 
-        MessageUtil.sendActionBar(p, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
-                "&aリロード完了！ &7弾数: " + newAmmo + "/" + data.gunData.getMagazineSize());
+        MessageUtil.sendActionBar(p, "&a✔ リロード完了！ &7[&f " + newAmmo + " &8/ &7" + data.gunData.getMagazineSize() + " &7]");
 
         try {
             String completeSoundName = plugin.getConfig().getString("effects.reload-complete-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
@@ -103,19 +109,34 @@ public class ReloadManager {
         } catch (IllegalArgumentException ignored) {}
     }
 
-    public void cancelReload(UUID uuid) {
-        ReloadData data = reloadingPlayers.remove(uuid);
+    public void cancelReload(UUID uuid, GunType gunType) {
+        Map<GunType, ReloadData> map = reloadingPlayers.get(uuid);
+        if (map == null) return;
+        ReloadData data = map.remove(gunType);
+        if (map.isEmpty()) reloadingPlayers.remove(uuid);
         if (data != null && data.task != null) {
             data.task.cancel();
-            // テクスチャを元の状態（通常/玉切れ）に復元
-            plugin.getGunItem().setAmmoCount(data.item, plugin.getGunItem().getAmmoCount(data.item));
+            // アイテム名とテクスチャを元の状態（通常/玉切れ）に復元
+            plugin.getGunItem().setReloadingState(data.item, false);
+        }
+    }
+
+    public void cancelReload(UUID uuid) {
+        Map<GunType, ReloadData> map = reloadingPlayers.remove(uuid);
+        if (map != null) {
+            for (ReloadData data : map.values()) {
+                if (data.task != null) data.task.cancel();
+                plugin.getGunItem().setReloadingState(data.item, false);
+            }
         }
     }
 
     public void cancelAll() {
-        for (ReloadData data : reloadingPlayers.values()) {
-            if (data.task != null) data.task.cancel();
-            plugin.getGunItem().setAmmoCount(data.item, plugin.getGunItem().getAmmoCount(data.item));
+        for (Map<GunType, ReloadData> map : reloadingPlayers.values()) {
+            for (ReloadData data : map.values()) {
+                if (data.task != null) data.task.cancel();
+                plugin.getGunItem().setReloadingState(data.item, false);
+            }
         }
         reloadingPlayers.clear();
     }

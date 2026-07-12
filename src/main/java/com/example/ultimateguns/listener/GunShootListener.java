@@ -56,17 +56,22 @@ public class GunShootListener implements Listener {
             return;
         }
 
+        // 銃種と銃データの取得
+        GunType gunType = plugin.getGunItem().getGunType(item);
+        if (gunType == null) return;
+
+        GunData data = plugin.getGunManager().getGunData(gunType);
+        if (data == null) return;
+
         // 使用権限確認
         if (!player.hasPermission("ultimateguns.use")) {
-            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
-                    "&c銃を使用する権限がありません。");
+            MessageUtil.sendActionBar(player, "&c✖ 銃を使用する権限がありません。");
             return;
         }
 
-        // リロード中チェック
-        if (plugin.getReloadManager().isReloading(player.getUniqueId())) {
-            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
-                    "&cリロード中は発砲できません！");
+        // リロード中チェック (今手に持っている銃種がリロード中か確認する)
+        if (plugin.getReloadManager().isReloading(player.getUniqueId(), gunType)) {
+            MessageUtil.sendActionBar(player, "&c⚠ リロード中は発砲できません！");
             return;
         }
 
@@ -75,18 +80,10 @@ public class GunShootListener implements Listener {
             return; // サイレントに無視（連打防止）
         }
 
-        // 銃種と銃データの取得
-        GunType gunType = plugin.getGunItem().getGunType(item);
-        if (gunType == null) return;
-
-        GunData data = plugin.getGunManager().getGunData(gunType);
-        if (data == null) return;
-
         // 弾数チェック
         int ammoCount = plugin.getGunItem().getAmmoCount(item);
         if (ammoCount <= 0) {
-            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
-                    "&c弾切れです！ &eShift+右クリック&cでリロードしてください。");
+            MessageUtil.sendActionBar(player, "&c⚠ 弾切れ！ &7[ &eShift+右クリック &7でリロード ]");
             // 空撃ち音
             player.playSound(player.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
             return;
@@ -121,12 +118,25 @@ public class GunShootListener implements Listener {
             performHitScan(player, data, muzzleLocation);
         }
 
-        // 反動（リコイル）適用: 弾を出した後に視点を跳ね上げる
+        // 反動（リコイル）適用: アンチチート安全な物理ノックバックおよびオプションのカメラ視点移動
         if (data.getRecoilPitch() > 0 || data.getRecoilYaw() > 0) {
-            float newPitch = player.getLocation().getPitch() - data.getRecoilPitch();
-            float yawDelta = (float) ((Math.random() - 0.5) * 2.0 * data.getRecoilYaw());
-            float newYaw = player.getLocation().getYaw() + yawDelta;
-            player.setRotation(newYaw, Math.max(-90.0f, newPitch));
+            // 1. アンチチートに誤検知されない物理ノックバック反動 (デフォルト true)
+            if (plugin.getConfig().getBoolean("effects.enable-knockback-recoil", true)) {
+                double strength = plugin.getConfig().getDouble("effects.knockback-recoil-strength", 0.08) * (data.getRecoilPitch() / 2.0);
+                if (strength > 0) {
+                    Vector recoilVec = player.getEyeLocation().getDirection().clone().multiply(-strength);
+                    recoilVec.setY(recoilVec.getY() * 0.5); // 上下の過度な跳ね上がりを抑える
+                    player.setVelocity(player.getVelocity().add(recoilVec));
+                }
+            }
+
+            // 2. カメラ視点移動の反動 (アンチチートで誤検知される場合があるためデフォルト false)
+            if (plugin.getConfig().getBoolean("effects.enable-camera-recoil", false)) {
+                float newPitch = player.getLocation().getPitch() - data.getRecoilPitch();
+                float yawDelta = (float) ((Math.random() - 0.5) * 2.0 * data.getRecoilYaw());
+                float newYaw = player.getLocation().getYaw() + yawDelta;
+                player.setRotation(newYaw, Math.max(-90.0f, newPitch));
+            }
         }
 
         // 残弾が0になった場合自動でリロードを開始する
