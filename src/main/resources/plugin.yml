@@ -1,0 +1,32 @@
+name: UltimateGuns
+version: 1.0.0
+main: com.example.ultimateguns.UltimateGuns
+api-version: '1.21'
+description: Minecraft 1.21.11 向け本格銃プラグイン
+authors: [UltimateGuns]
+website: ''
+
+commands:
+  guns:
+    description: UltimateGuns メインコマンド
+    usage: /guns <give|ammo|reload|list> [引数...]
+    permission: ultimateguns.use
+    aliases: [gun, ug]
+
+permissions:
+  ultimateguns.use:
+    description: 銃の使用権限
+    default: true
+  ultimateguns.give:
+    description: 銃・弾薬の付与コマンド権限
+    default: op
+  ultimateguns.reload:
+    description: プラグインリロード権限
+    default: op
+  ultimateguns.admin:
+    description: UltimateGuns 全権限
+    default: op
+    children:
+      ultimateguns.use: true
+      ultimateguns.give: true
+      ultimateguns.reload: true

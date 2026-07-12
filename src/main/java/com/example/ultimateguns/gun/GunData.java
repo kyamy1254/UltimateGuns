@@ -1,0 +1,72 @@
+package com.example.ultimateguns.gun;
+
+/**
+ * 銃の設定データを保持するデータクラス
+ */
+public class GunData {
+
+    private final GunType type;
+    private final String displayName;
+    private final double damage;
+    private final int cooldownTicks;
+    private final double range;
+    private final AmmoType ammoType;
+    private final int ammoPerShot;
+    private final int magazineSize;
+    private final int reloadTicks;
+    private final double spread;
+    private final int pellets;
+    private final double projectileSpeed;
+    private final String soundShoot;
+    private final String soundReload;
+    private final String particleShoot;
+
+    public GunData(
+            GunType type,
+            String displayName,
+            double damage,
+            int cooldownTicks,
+            double range,
+            AmmoType ammoType,
+            int ammoPerShot,
+            int magazineSize,
+            int reloadTicks,
+            double spread,
+            int pellets,
+            double projectileSpeed,
+            String soundShoot,
+            String soundReload,
+            String particleShoot) {
+        this.type = type;
+        this.displayName = displayName;
+        this.damage = damage;
+        this.cooldownTicks = cooldownTicks;
+        this.range = range;
+        this.ammoType = ammoType;
+        this.ammoPerShot = ammoPerShot;
+        this.magazineSize = magazineSize;
+        this.reloadTicks = reloadTicks;
+        this.spread = spread;
+        this.pellets = pellets;
+        this.projectileSpeed = projectileSpeed;
+        this.soundShoot = soundShoot;
+        this.soundReload = soundReload;
+        this.particleShoot = particleShoot;
+    }
+
+    public GunType getType() { return type; }
+    public String getDisplayName() { return displayName; }
+    public double getDamage() { return damage; }
+    public int getCooldownTicks() { return cooldownTicks; }
+    public double getRange() { return range; }
+    public AmmoType getAmmoType() { return ammoType; }
+    public int getAmmoPerShot() { return ammoPerShot; }
+    public int getMagazineSize() { return magazineSize; }
+    public int getReloadTicks() { return reloadTicks; }
+    public double getSpread() { return spread; }
+    public int getPellets() { return pellets; }
+    public double getProjectileSpeed() { return projectileSpeed; }
+    public String getSoundShoot() { return soundShoot; }
+    public String getSoundReload() { return soundReload; }
+    public String getParticleShoot() { return particleShoot; }
+}

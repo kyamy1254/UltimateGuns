@@ -1,0 +1,107 @@
+package com.example.ultimateguns;
+
+import com.example.ultimateguns.command.GunsCommand;
+import com.example.ultimateguns.gun.GunItem;
+import com.example.ultimateguns.gun.GunManager;
+import com.example.ultimateguns.listener.GunShootListener;
+import com.example.ultimateguns.listener.ProjectileListener;
+import com.example.ultimateguns.listener.ReloadListener;
+import com.example.ultimateguns.manager.AmmoManager;
+import com.example.ultimateguns.manager.CooldownManager;
+import com.example.ultimateguns.manager.ReloadManager;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/**
+ * UltimateGuns プラグインのメインクラス
+ * Minecraft 1.21.11 (Mounts of Mayhem) 対応
+ */
+public class UltimateGuns extends JavaPlugin {
+
+    private GunManager gunManager;
+    private GunItem gunItem;
+    private CooldownManager cooldownManager;
+    private AmmoManager ammoManager;
+    private ReloadManager reloadManager;
+
+    @Override
+    public void onEnable() {
+        // 設定ファイルの初期化
+        saveDefaultConfig();
+
+        // マネージャーの初期化
+        this.cooldownManager = new CooldownManager();
+        this.gunManager = new GunManager(this);
+        this.gunItem = new GunItem(this);
+        this.ammoManager = new AmmoManager(this);
+        this.reloadManager = new ReloadManager(this);
+
+        // リスナーの登録
+        getServer().getPluginManager().registerEvents(new GunShootListener(this), this);
+        getServer().getPluginManager().registerEvents(new ProjectileListener(this), this);
+        getServer().getPluginManager().registerEvents(new ReloadListener(this), this);
+
+        // コマンドの登録
+        GunsCommand gunsCommand = new GunsCommand(this);
+        var cmd = getCommand("guns");
+        if (cmd != null) {
+            cmd.setExecutor(gunsCommand);
+            cmd.setTabCompleter(gunsCommand);
+        }
+
+        getLogger().info("========================================");
+        getLogger().info(" UltimateGuns v" + getDescription().getVersion() + " が有効になりました");
+        getLogger().info(" Minecraft 1.21.11 (Mounts of Mayhem) 対応");
+        getLogger().info("========================================");
+    }
+
+    @Override
+    public void onDisable() {
+        // リロードタスクのキャンセル
+        if (reloadManager != null) {
+            reloadManager.cancelAll();
+        }
+        // クールダウンのクリア
+        if (cooldownManager != null) {
+            cooldownManager.clearAll();
+        }
+
+        getLogger().info("UltimateGuns が無効になりました。");
+    }
+
+    // ========== Getters ==========
+
+    /**
+     * @return 銃設定マネージャー
+     */
+    public GunManager getGunManager() {
+        return gunManager;
+    }
+
+    /**
+     * @return 銃・弾薬アイテムユーティリティ
+     */
+    public GunItem getGunItem() {
+        return gunItem;
+    }
+
+    /**
+     * @return 発砲クールダウンマネージャー
+     */
+    public CooldownManager getCooldownManager() {
+        return cooldownManager;
+    }
+
+    /**
+     * @return 弾薬管理マネージャー
+     */
+    public AmmoManager getAmmoManager() {
+        return ammoManager;
+    }
+
+    /**
+     * @return リロード状態マネージャー
+     */
+    public ReloadManager getReloadManager() {
+        return reloadManager;
+    }
+}

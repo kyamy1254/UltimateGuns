@@ -1,0 +1,138 @@
+# ========================================
+# UltimateGuns - 設定ファイル
+# ========================================
+
+# メッセージプレフィックス
+prefix: "&8[&6UltimateGuns&8]&r"
+
+# 銃設定
+guns:
+  pistol:
+    display-name: "&f拳銃 &7(Pistol)"
+    damage: 6.0
+    cooldown-ticks: 10
+    range: 30.0
+    ammo-type: PISTOL_AMMO
+    ammo-per-shot: 1
+    magazine-size: 12
+    reload-ticks: 40
+    spread: 0.05
+    projectile-speed: 3.0
+    sound-shoot: ENTITY_GENERIC_EXPLODE
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
+    particle-shoot: SMOKE_LARGE
+    lore:
+      - "&7ダメージ: &c6.0"
+      - "&7連射速度: &a速い"
+      - "&7射程: &e30ブロック"
+      - "&7弾薬: &bPistol Ammo"
+      - ""
+      - "&e右クリック&7で発砲"
+      - "&eShift+右クリック&7でリロード"
+
+  shotgun:
+    display-name: "&6ショットガン &7(Shotgun)"
+    damage: 4.0
+    cooldown-ticks: 25
+    range: 15.0
+    ammo-type: SHOTGUN_AMMO
+    ammo-per-shot: 1
+    magazine-size: 6
+    reload-ticks: 60
+    spread: 0.3
+    pellets: 6
+    projectile-speed: 2.5
+    sound-shoot: ENTITY_GENERIC_EXPLODE
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
+    particle-shoot: SMOKE_LARGE
+    lore:
+      - "&7ダメージ: &c4.0 x 6発"
+      - "&7連射速度: &c遅い"
+      - "&7射程: &e15ブロック"
+      - "&7弾薬: &bShotgun Ammo"
+      - ""
+      - "&e右クリック&7で発砲"
+      - "&eShift+右クリック&7でリロード"
+
+  sniper:
+    display-name: "&9スナイパーライフル &7(Sniper)"
+    damage: 18.0
+    cooldown-ticks: 60
+    range: 80.0
+    ammo-type: SNIPER_AMMO
+    ammo-per-shot: 1
+    magazine-size: 5
+    reload-ticks: 80
+    spread: 0.01
+    projectile-speed: 5.0
+    sound-shoot: ENTITY_GENERIC_EXPLODE
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
+    particle-shoot: SMOKE_LARGE
+    lore:
+      - "&7ダメージ: &c18.0"
+      - "&7連射速度: &4とても遅い"
+      - "&7射程: &e80ブロック"
+      - "&7弾薬: &bSniper Ammo"
+      - ""
+      - "&e右クリック&7で発砲"
+      - "&eShift+右クリック&7でリロード"
+
+  smg:
+    display-name: "&aSMG &7(Sub Machine Gun)"
+    damage: 4.0
+    cooldown-ticks: 5
+    range: 25.0
+    ammo-type: SMG_AMMO
+    ammo-per-shot: 1
+    magazine-size: 30
+    reload-ticks: 50
+    spread: 0.1
+    projectile-speed: 3.5
+    sound-shoot: ENTITY_GENERIC_EXPLODE
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
+    particle-shoot: SMOKE_LARGE
+    lore:
+      - "&7ダメージ: &c4.0"
+      - "&7連射速度: &a超速い"
+      - "&7射程: &e25ブロック"
+      - "&7弾薬: &bSMG Ammo"
+      - ""
+      - "&e右クリック&7で発砲"
+      - "&eShift+右クリック&7でリロード"
+
+# 弾薬設定
+ammo:
+  PISTOL_AMMO:
+    display-name: "&f拳銃弾薬 &7(Pistol Ammo)"
+    material: IRON_NUGGET
+    lore:
+      - "&7拳銃用の弾薬"
+  SHOTGUN_AMMO:
+    display-name: "&6散弾薬 &7(Shotgun Ammo)"
+    material: GOLD_NUGGET
+    lore:
+      - "&7ショットガン用の弾薬"
+  SNIPER_AMMO:
+    display-name: "&9狙撃弾薬 &7(Sniper Ammo)"
+    material: DIAMOND
+    lore:
+      - "&7スナイパーライフル用の弾薬"
+  SMG_AMMO:
+    display-name: "&aSMG弾薬 &7(SMG Ammo)"
+    material: GOLD_INGOT
+    lore:
+      - "&7SMG用の弾薬"
+
+# ダメージ設定
+damage:
+  # 距離によるダメージ減衰 (0.0 = 減衰なし, 1.0 = 射程外で0ダメージ)
+  falloff-enabled: true
+  falloff-rate: 0.5
+
+# エフェクト設定
+effects:
+  # 発砲時のサウンド音量・ピッチ
+  shoot-volume: 1.0
+  shoot-pitch: 1.0
+  # リロード完了時のサウンド
+  reload-complete-sound: ENTITY_EXPERIENCE_ORB_PICKUP
