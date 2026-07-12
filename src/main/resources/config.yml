@@ -39,7 +39,7 @@ guns:
     ammo-per-shot: 1
     magazine-size: 6
     reload-ticks: 60
-    spread: 0.3
+    spread: 0.15
     pellets: 6
     projectile-speed: 2.5
     sound-shoot: ENTITY_GENERIC_EXPLODE

@@ -5,20 +5,21 @@ import com.example.ultimateguns.gun.GunData;
 import com.example.ultimateguns.gun.GunType;
 import com.example.ultimateguns.util.MessageUtil;
 import com.example.ultimateguns.util.ParticleUtil;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Snowball;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.NamespacedKey;
-import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 /**
- * 右クリックで銃を発砲するリスナー
+ * 右クリックで銃を発砲するリスナー (HitScan / RayTrace 方式)
  */
 public class GunShootListener implements Listener {
 
@@ -95,71 +96,100 @@ public class GunShootListener implements Listener {
     }
 
     /**
-     * 実際の発砲処理
+     * 実際の発砲処理（HitScan 方式）
      */
     private void shoot(Player player, ItemStack gunItem, GunType gunType, GunData data, int ammoCount) {
-        String prefix = plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r");
-
         // クールダウン設定
         plugin.getCooldownManager().setCooldown(player.getUniqueId(), data.getCooldownTicks());
 
         // 弾数を減らす
         plugin.getGunItem().setAmmoCount(gunItem, ammoCount - data.getAmmoPerShot());
 
-        // 発砲エフェクト
+        // マズルフラッシュ + 発砲サウンド
         float volume = (float) plugin.getConfig().getDouble("effects.shoot-volume", 1.0);
-        float pitch = (float) plugin.getConfig().getDouble("effects.shoot-pitch", 1.0);
-        ParticleUtil.playShootEffect(
-                player, data.getSoundShoot(), data.getParticleShoot(),
-                volume, pitch, plugin.getLogger());
+        float pitch  = (float) plugin.getConfig().getDouble("effects.shoot-pitch", 1.0);
+        ParticleUtil.playMuzzleFlash(player, plugin.getLogger());
+        ParticleUtil.playShootEffect(player, data.getSoundShoot(), data.getParticleShoot(), volume, pitch, plugin.getLogger());
 
-        // ショットガンの場合は複数の弾を発射
+        // HitScan: ペレット数ぶんレイを飛ばす
         int pellets = Math.max(1, data.getPellets());
         for (int i = 0; i < pellets; i++) {
-            fireProjectile(player, gunType, data);
+            performHitScan(player, data);
         }
     }
 
     /**
-     * 弾丸（Snowball）を発射する
+     * RayTrace による HitScan 判定。
+     * スプレッドをランダムに適用し、射程内のエンティティ・ブロックを即時判定する。
      */
-    private void fireProjectile(Player player, GunType gunType, GunData data) {
-        Snowball projectile = player.launchProjectile(Snowball.class);
+    private void performHitScan(Player player, GunData data) {
+        Location eyeLocation = player.getEyeLocation();
+        Vector direction = eyeLocation.getDirection().clone();
 
-        // スプレッド（拡散）の適用
-        Vector direction = player.getLocation().getDirection().clone();
-        if (data.getSpread() > 0) {
+        // スプレッド（拡散）を方向ベクトルに適用
+        double spread = data.getSpread();
+        if (spread > 0) {
             direction.add(new Vector(
-                    (Math.random() - 0.5) * data.getSpread() * 2,
-                    (Math.random() - 0.5) * data.getSpread() * 2,
-                    (Math.random() - 0.5) * data.getSpread() * 2
-            ));
-        }
-        direction.normalize().multiply(data.getProjectileSpeed());
-        projectile.setVelocity(direction);
-
-        // 弾丸を見えなくする（スノーボールのエンティティを非表示にはできないため、
-        // PDCで識別してヒット時に処理）
-        NamespacedKey gunTypeKey = new NamespacedKey(plugin, "bullet_gun_type");
-        NamespacedKey shooterKey = new NamespacedKey(plugin, "bullet_shooter");
-        NamespacedKey damageKey = new NamespacedKey(plugin, "bullet_damage");
-        NamespacedKey rangeKey = new NamespacedKey(plugin, "bullet_range");
-
-        projectile.getPersistentDataContainer().set(
-                gunTypeKey, PersistentDataType.STRING, gunType.getConfigKey());
-        projectile.getPersistentDataContainer().set(
-                shooterKey, PersistentDataType.STRING, player.getUniqueId().toString());
-        projectile.getPersistentDataContainer().set(
-                damageKey, PersistentDataType.DOUBLE, data.getDamage());
-        projectile.getPersistentDataContainer().set(
-                rangeKey, PersistentDataType.DOUBLE, data.getRange());
-
-        // グラビティ設定（スナイパーは重力の影響を抑える）
-        if (gunType == GunType.SNIPER) {
-            projectile.setGravity(false);
+                    (Math.random() - 0.5) * spread * 2.0,
+                    (Math.random() - 0.5) * spread * 2.0,
+                    (Math.random() - 0.5) * spread * 2.0
+            )).normalize();
         }
 
-        // 発射元のshooterをセット（デフォルトで設定済みだが念のため）
-        projectile.setShooter(player);
+        // RayTrace 実行（自分自身は除外・流体は無視・ヒットボックスサイズ 0.1）
+        RayTraceResult result = player.getWorld().rayTrace(
+                eyeLocation,
+                direction,
+                data.getRange(),
+                FluidCollisionMode.NEVER,
+                false,
+                0.1,
+                entity -> entity != player && entity instanceof LivingEntity
+        );
+
+        if (result == null) {
+            // どこにも当たらなかった場合でも弾道を描画
+            Location endLoc = eyeLocation.clone().add(direction.clone().multiply(data.getRange()));
+            ParticleUtil.playBulletTrail(eyeLocation, endLoc);
+            return;
+        }
+
+        if (result.getHitEntity() instanceof LivingEntity target) {
+            Location hitLocation = result.getHitPosition().toLocation(player.getWorld());
+
+            // 距離減衰ダメージ計算
+            double distance = eyeLocation.distance(hitLocation);
+            double finalDamage = calculateFalloffDamage(data.getDamage(), distance, data.getRange());
+
+            // ダメージ適用
+            target.damage(finalDamage, player);
+
+            // エンティティヒットエフェクト
+            ParticleUtil.playEntityHitEffect(hitLocation);
+            ParticleUtil.playBulletTrail(eyeLocation, hitLocation);
+
+        } else if (result.getHitBlock() != null) {
+            // ブロックヒットエフェクト
+            Location blockHit = result.getHitPosition().toLocation(player.getWorld());
+            ParticleUtil.playHitEffect(blockHit);
+            ParticleUtil.playBulletTrail(eyeLocation, blockHit);
+        }
+    }
+
+    /**
+     * 距離減衰後のダメージを計算する
+     * @param baseDamage 基礎ダメージ
+     * @param distance   実際の距離
+     * @param maxRange   最大射程
+     * @return 減衰後ダメージ（最低 1.0）
+     */
+    private double calculateFalloffDamage(double baseDamage, double distance, double maxRange) {
+        if (!plugin.getConfig().getBoolean("damage.falloff-enabled", true)) {
+            return baseDamage;
+        }
+        double falloffRate = plugin.getConfig().getDouble("damage.falloff-rate", 0.5);
+        double ratio = Math.min(distance / maxRange, 1.0);
+        double damage = baseDamage * (1.0 - ratio * falloffRate);
+        return Math.max(damage, 1.0);
     }
 }

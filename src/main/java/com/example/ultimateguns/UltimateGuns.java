@@ -4,7 +4,6 @@ import com.example.ultimateguns.command.GunsCommand;
 import com.example.ultimateguns.gun.GunItem;
 import com.example.ultimateguns.gun.GunManager;
 import com.example.ultimateguns.listener.GunShootListener;
-import com.example.ultimateguns.listener.ProjectileListener;
 import com.example.ultimateguns.listener.ReloadListener;
 import com.example.ultimateguns.manager.AmmoManager;
 import com.example.ultimateguns.manager.CooldownManager;
@@ -37,7 +36,6 @@ public class UltimateGuns extends JavaPlugin {
 
         // リスナーの登録
         getServer().getPluginManager().registerEvents(new GunShootListener(this), this);
-        getServer().getPluginManager().registerEvents(new ProjectileListener(this), this);
         getServer().getPluginManager().registerEvents(new ReloadListener(this), this);
 
         // コマンドの登録
