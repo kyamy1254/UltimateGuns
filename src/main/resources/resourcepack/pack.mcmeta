@@ -1,7 +1,9 @@
 {
   "pack": {
-    "pack_format": 75,
+    "pack_format": 84,
+    "min_format": [22, 0],
+    "max_format": [99, 99],
     "supported_formats": [22, 99],
-    "description": "UltimateGuns Resource Pack (1.21.11 Mounts of Mayhem)"
+    "description": "UltimateGuns Resource Pack (1.20 - 26.1.2+ Compatible)"
   }
 }

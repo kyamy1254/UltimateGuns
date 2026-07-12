@@ -1,25 +1,25 @@
 {
   "model": {
-    "type": "minecraft:range_dispatch",
+    "type": "minecraft:select",
     "property": "minecraft:custom_model_data",
     "index": 0,
-    "entries": [
+    "cases": [
       {
-        "threshold": 1002,
+        "when": "1002",
         "model": {
           "type": "minecraft:model",
           "model": "ultimateguns:item/shotgun_1"
         }
       },
       {
-        "threshold": 2002,
+        "when": "2002",
         "model": {
           "type": "minecraft:model",
           "model": "ultimateguns:item/shotgun_2"
         }
       },
       {
-        "threshold": 3002,
+        "when": "3002",
         "model": {
           "type": "minecraft:model",
           "model": "ultimateguns:item/shotgun_2"
@@ -27,8 +27,36 @@
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "minecraft:item/golden_hoe"
+      "type": "minecraft:range_dispatch",
+      "property": "minecraft:custom_model_data",
+      "index": 0,
+      "entries": [
+        {
+          "threshold": 1002.0,
+          "model": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/shotgun_1"
+          }
+        },
+        {
+          "threshold": 2002.0,
+          "model": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/shotgun_2"
+          }
+        },
+        {
+          "threshold": 3002.0,
+          "model": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/shotgun_2"
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "minecraft:item/golden_hoe"
+      }
     }
   }
 }

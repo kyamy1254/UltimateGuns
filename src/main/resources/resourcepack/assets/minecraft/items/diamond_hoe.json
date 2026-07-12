@@ -1,25 +1,25 @@
 {
   "model": {
-    "type": "minecraft:range_dispatch",
+    "type": "minecraft:select",
     "property": "minecraft:custom_model_data",
     "index": 0,
-    "entries": [
+    "cases": [
       {
-        "threshold": 1003,
+        "when": "1003",
         "model": {
           "type": "minecraft:model",
           "model": "ultimateguns:item/sniper_1"
         }
       },
       {
-        "threshold": 2003,
+        "when": "2003",
         "model": {
           "type": "minecraft:model",
           "model": "ultimateguns:item/sniper_2"
         }
       },
       {
-        "threshold": 3003,
+        "when": "3003",
         "model": {
           "type": "minecraft:model",
           "model": "ultimateguns:item/sniper_2"
@@ -27,8 +27,36 @@
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "minecraft:item/diamond_hoe"
+      "type": "minecraft:range_dispatch",
+      "property": "minecraft:custom_model_data",
+      "index": 0,
+      "entries": [
+        {
+          "threshold": 1003.0,
+          "model": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/sniper_1"
+          }
+        },
+        {
+          "threshold": 2003.0,
+          "model": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/sniper_2"
+          }
+        },
+        {
+          "threshold": 3003.0,
+          "model": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/sniper_2"
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "minecraft:item/diamond_hoe"
+      }
     }
   }
 }
