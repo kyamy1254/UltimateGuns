@@ -32,6 +32,26 @@ public final class MessageUtil {
     }
 
     /**
+     * プレフィックス付きでアクションバーにメッセージを表示する
+     * @param player 送信先プレイヤー
+     * @param prefix プレフィックス
+     * @param message メッセージ（カラーコード付き）
+     */
+    public static void sendActionBar(org.bukkit.entity.Player player, String prefix, String message) {
+        String full = prefix + " " + message;
+        player.sendActionBar(toLegacy(full));
+    }
+
+    /**
+     * プレフィックスなしでアクションバーにメッセージを表示する
+     * @param player 送信先プレイヤー
+     * @param message メッセージ（カラーコード付き）
+     */
+    public static void sendActionBar(org.bukkit.entity.Player player, String message) {
+        player.sendActionBar(toLegacy(message));
+    }
+
+    /**
      * レガシーカラーコード文字列をAdventureコンポーネントに変換する
      * @param text カラーコード(&)付き文字列
      * @return Adventure Component

@@ -3,7 +3,7 @@
 # ========================================
 
 # 設定ファイルバージョン（自動更新用）
-config-version: 2
+config-version: 3
 
 # メッセージプレフィックス
 prefix: "&8[&6UltimateGuns&8]&r"
@@ -22,6 +22,8 @@ guns:
     spread: 0.05
     projectile-speed: 3.0
     custom-model-data: 1001
+    custom-model-data-empty: 2001
+    custom-model-data-reload: 3001
     recoil-pitch: 2.5
     recoil-yaw: 0.6
     headshot-multiplier: 1.8
@@ -50,6 +52,8 @@ guns:
     pellets: 6
     projectile-speed: 2.5
     custom-model-data: 1002
+    custom-model-data-empty: 2002
+    custom-model-data-reload: 3002
     recoil-pitch: 4.0
     recoil-yaw: 1.2
     headshot-multiplier: 1.2
@@ -77,6 +81,8 @@ guns:
     spread: 0.01
     projectile-speed: 5.0
     custom-model-data: 1003
+    custom-model-data-empty: 2003
+    custom-model-data-reload: 3003
     recoil-pitch: 6.0
     recoil-yaw: 0.8
     headshot-multiplier: 2.5
@@ -104,6 +110,8 @@ guns:
     spread: 0.1
     projectile-speed: 3.5
     custom-model-data: 1004
+    custom-model-data-empty: 2004
+    custom-model-data-reload: 3004
     recoil-pitch: 0.4
     recoil-yaw: 0.2
     headshot-multiplier: 1.5

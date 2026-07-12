@@ -33,7 +33,7 @@ public class ReloadManager {
         UUID uuid = player.getUniqueId();
 
         if (isReloading(uuid)) {
-            MessageUtil.send(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&c既にリロード中です！");
+            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&c既にリロード中です！");
             return;
         }
 
@@ -42,17 +42,17 @@ public class ReloadManager {
 
         int currentAmmo = plugin.getGunItem().getAmmoCount(handItem);
         if (currentAmmo >= data.getMagazineSize()) {
-            MessageUtil.send(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&e弾薬は満タンです！");
+            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&e弾薬は満タンです！");
             return;
         }
 
         int inventoryAmmo = plugin.getAmmoManager().countInventoryAmmo(player, data.getAmmoType());
         if (inventoryAmmo <= 0) {
-            MessageUtil.send(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&c弾薬がありません！ &7(" + data.getAmmoType().getConfigKey() + ")");
+            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&c弾薬がありません！ &7(" + data.getAmmoType().getConfigKey() + ")");
             return;
         }
 
-        MessageUtil.send(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&eリロード中... &7(" + (data.getReloadTicks() / 20.0) + "秒)");
+        MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"), "&eリロード中... &7(" + (data.getReloadTicks() / 20.0) + "秒)");
 
         try {
             org.bukkit.Sound reloadSound = org.bukkit.Sound.valueOf(data.getSoundReload());
@@ -63,6 +63,11 @@ public class ReloadManager {
 
         // ホットバーにクールダウンのグレーオーバーレイを表示してリロード感を出す
         player.setCooldown(handItem.getType(), data.getReloadTicks());
+
+        // リロード中の CustomModelData テクスチャを適用
+        if (data.getCustomModelDataReload() > 0) {
+            plugin.getGunItem().applyCustomModelData(handItem, data.getCustomModelDataReload());
+        }
 
         ReloadData reloadData = new ReloadData(player, handItem, gunType, data);
 
@@ -88,7 +93,7 @@ public class ReloadManager {
         int newAmmo = plugin.getAmmoManager().reloadGun(p, data.gunType, currentCount);
         plugin.getGunItem().setAmmoCount(data.item, newAmmo);
 
-        MessageUtil.send(p, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
+        MessageUtil.sendActionBar(p, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
                 "&aリロード完了！ &7弾数: " + newAmmo + "/" + data.gunData.getMagazineSize());
 
         try {
@@ -102,12 +107,15 @@ public class ReloadManager {
         ReloadData data = reloadingPlayers.remove(uuid);
         if (data != null && data.task != null) {
             data.task.cancel();
+            // テクスチャを元の状態（通常/玉切れ）に復元
+            plugin.getGunItem().setAmmoCount(data.item, plugin.getGunItem().getAmmoCount(data.item));
         }
     }
 
     public void cancelAll() {
         for (ReloadData data : reloadingPlayers.values()) {
             if (data.task != null) data.task.cancel();
+            plugin.getGunItem().setAmmoCount(data.item, plugin.getGunItem().getAmmoCount(data.item));
         }
         reloadingPlayers.clear();
     }

@@ -29,7 +29,7 @@ public class UltimateGuns extends JavaPlugin {
         reloadConfig();
 
         // 既存の設定ファイル(config.yml)が古い場合、新しい設定で自動上書き更新する
-        if (getConfig().getInt("config-version", 1) < 2) {
+        if (getConfig().getInt("config-version", 1) < 3) {
             getLogger().info("config.yml のバージョンが古いか未設定のため、最新の設定で自動更新します...");
             saveResource("config.yml", true);
             reloadConfig();

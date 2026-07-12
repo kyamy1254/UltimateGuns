@@ -178,9 +178,27 @@ public class GunItem {
                             toLegacyComponent("&7弾数: &f" + count + "/" + data.getMagazineSize()));
                     meta.lore(lore);
                 }
+                // 玉切れ時・通常時の CustomModelData テクスチャ切り替え
+                if (count <= 0 && data.getCustomModelDataEmpty() > 0) {
+                    meta.setCustomModelData(data.getCustomModelDataEmpty());
+                } else if (count > 0 && data.getCustomModelData() > 0) {
+                    meta.setCustomModelData(data.getCustomModelData());
+                }
             }
         }
         item.setItemMeta(meta);
+    }
+
+    /**
+     * 指定した銃アイテムに CustomModelData を適用する（リロード時等のテクスチャ切り替え用）
+     */
+    public void applyCustomModelData(ItemStack item, int customModelData) {
+        if (!isGun(item) || customModelData <= 0) return;
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.setCustomModelData(customModelData);
+            item.setItemMeta(meta);
+        }
     }
 
     /**

@@ -64,6 +64,8 @@ public class GunManager {
                     section.getString("sound-reload", "ITEM_ARMOR_EQUIP_IRON"),
                     section.getString("particle-shoot", "SMOKE_LARGE"),
                     section.getInt("custom-model-data", 0),
+                    section.getInt("custom-model-data-empty", 0),
+                    section.getInt("custom-model-data-reload", 0),
                     (float) section.getDouble("recoil-pitch", 0.0),
                     (float) section.getDouble("recoil-yaw", 0.0),
                     section.getDouble("headshot-multiplier", 1.5)

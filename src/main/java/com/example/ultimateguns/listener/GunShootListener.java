@@ -58,14 +58,14 @@ public class GunShootListener implements Listener {
 
         // 使用権限確認
         if (!player.hasPermission("ultimateguns.use")) {
-            MessageUtil.send(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
+            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
                     "&c銃を使用する権限がありません。");
             return;
         }
 
         // リロード中チェック
         if (plugin.getReloadManager().isReloading(player.getUniqueId())) {
-            MessageUtil.send(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
+            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
                     "&cリロード中は発砲できません！");
             return;
         }
@@ -85,7 +85,7 @@ public class GunShootListener implements Listener {
         // 弾数チェック
         int ammoCount = plugin.getGunItem().getAmmoCount(item);
         if (ammoCount <= 0) {
-            MessageUtil.send(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
+            MessageUtil.sendActionBar(player, plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r"),
                     "&c弾切れです！ &eShift+右クリック&cでリロードしてください。");
             // 空撃ち音
             player.playSound(player.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
@@ -115,7 +115,13 @@ public class GunShootListener implements Listener {
         Location muzzleLocation = ParticleUtil.getRightHandMuzzleLocation(player);
         ParticleUtil.playMuzzleFlash(muzzleLocation, plugin.getLogger());
 
-        // 反動（リコイル）適用: 視点を跳ね上げる
+        // HitScan: ペレット数ぶんレイを飛ばす (反動適用前に行うことで狙った場所に弾道が出る)
+        int pellets = Math.max(1, data.getPellets());
+        for (int i = 0; i < pellets; i++) {
+            performHitScan(player, data, muzzleLocation);
+        }
+
+        // 反動（リコイル）適用: 弾を出した後に視点を跳ね上げる
         if (data.getRecoilPitch() > 0 || data.getRecoilYaw() > 0) {
             float newPitch = player.getLocation().getPitch() - data.getRecoilPitch();
             float yawDelta = (float) ((Math.random() - 0.5) * 2.0 * data.getRecoilYaw());
@@ -123,10 +129,9 @@ public class GunShootListener implements Listener {
             player.setRotation(newYaw, Math.max(-90.0f, newPitch));
         }
 
-        // HitScan: ペレット数ぶんレイを飛ばす
-        int pellets = Math.max(1, data.getPellets());
-        for (int i = 0; i < pellets; i++) {
-            performHitScan(player, data, muzzleLocation);
+        // 残弾が0になった場合自動でリロードを開始する
+        if (ammoCount - data.getAmmoPerShot() <= 0) {
+            plugin.getReloadManager().startReload(player, gunType, gunItem);
         }
     }
 
@@ -185,8 +190,10 @@ public class GunShootListener implements Listener {
                 ParticleUtil.playEntityHitEffect(hitLocation);
             }
 
-            // ダメージ適用
+            // ダメージ適用（ショットガン散弾やSMG連射がバニラの無敵時間で無効化されないようリセット）
+            target.setNoDamageTicks(0);
             target.damage(finalDamage, player);
+            target.setNoDamageTicks(0);
 
             // 弾道描画
             ParticleUtil.playBulletTrail(muzzleLocation, hitLocation);
