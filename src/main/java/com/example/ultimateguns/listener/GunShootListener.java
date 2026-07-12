@@ -20,6 +20,7 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -183,6 +184,72 @@ public class GunShootListener implements Listener {
         // 残弾が0になった場合自動でリロードを開始する
         if (ammoCount - data.getAmmoPerShot() <= 0) {
             plugin.getReloadManager().startReload(player, gunType, gunItem);
+        } else if (gunType == GunType.SHOTGUN) {
+            // ショットガンのポンプアクション（コッキング）演出
+            // 発砲直後から次の弾の準備完了までのクールダウン期間は、テクスチャを2（custom-model-data-empty: shotgun_2）に差し替える
+            if (data.getCustomModelDataEmpty() > 0) {
+                ItemMeta meta = gunItem.getItemMeta();
+                if (meta != null) {
+                    meta.setCustomModelData(data.getCustomModelDataEmpty());
+                    gunItem.setItemMeta(meta);
+                }
+            }
+
+            long cdTicks = data.getCooldownTicks();
+            UUID playerUuid = player.getUniqueId();
+
+            // 「ガシャ」という軽めのコッキング音（オープン・クローズ2段階）をクールダウン期間に再生
+            long soundOpenTick = Math.max(1, cdTicks / 3);
+            long soundCloseTick = Math.max(2, (cdTicks * 2) / 3);
+
+            new BukkitRunnable() {
+                @Override
+                public void run() {
+                    Player p = plugin.getServer().getPlayer(playerUuid);
+                    if (p != null && p.isOnline()) {
+                        try {
+                            p.playSound(p.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.7f, 1.4f);
+                            p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 0.6f, 1.2f);
+                        } catch (Exception ignored) {}
+                    }
+                }
+            }.runTaskLater(plugin, soundOpenTick);
+
+            new BukkitRunnable() {
+                @Override
+                public void run() {
+                    Player p = plugin.getServer().getPlayer(playerUuid);
+                    if (p != null && p.isOnline()) {
+                        try {
+                            p.playSound(p.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.7f, 1.3f);
+                        } catch (Exception ignored) {}
+                    }
+                }
+            }.runTaskLater(plugin, soundCloseTick);
+
+            // 次の弾の準備完了時（クールダウン完了時）にテクスチャを1（通常モデル）へ戻す
+            new BukkitRunnable() {
+                @Override
+                public void run() {
+                    Player p = plugin.getServer().getPlayer(playerUuid);
+                    if (p != null && p.isOnline()) {
+                        for (ItemStack item : p.getInventory().getContents()) {
+                            if (plugin.getGunItem().isGun(item) && plugin.getGunItem().getGunType(item) == GunType.SHOTGUN) {
+                                if (!plugin.getReloadManager().isReloadingItem(item)) {
+                                    int currentAmmo = plugin.getGunItem().getAmmoCount(item);
+                                    if (currentAmmo > 0 && data.getCustomModelData() > 0) {
+                                        ItemMeta meta = item.getItemMeta();
+                                        if (meta != null && (!meta.hasCustomModelData() || meta.getCustomModelData() != data.getCustomModelData())) {
+                                            meta.setCustomModelData(data.getCustomModelData());
+                                            item.setItemMeta(meta);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }.runTaskLater(plugin, cdTicks);
         }
     }
 
