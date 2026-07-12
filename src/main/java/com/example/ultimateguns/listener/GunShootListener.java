@@ -27,6 +27,7 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -38,6 +39,7 @@ public class GunShootListener implements Listener {
     private final UltimateGuns plugin;
     private final Map<UUID, Long> lastRightClickTime = new ConcurrentHashMap<>();
     private final Map<UUID, BukkitTask> autoFireTasks = new ConcurrentHashMap<>();
+    private final Set<UUID> activeGunDamage = ConcurrentHashMap.newKeySet();
 
     public GunShootListener(UltimateGuns plugin) {
         this.plugin = plugin;
@@ -47,6 +49,9 @@ public class GunShootListener implements Listener {
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
         // プレイヤーが銃を持って直接殴った場合（左クリック攻撃・近接攻撃判定 ENTITY_ATTACK）はキャンセルする
         if (event.getDamager() instanceof Player player && event.getCause() == DamageCause.ENTITY_ATTACK) {
+            if (activeGunDamage.contains(player.getUniqueId())) {
+                return;
+            }
             ItemStack mainHand = player.getInventory().getItemInMainHand();
             if (plugin.getGunItem().isGun(mainHand)) {
                 event.setCancelled(true);
@@ -385,14 +390,14 @@ public class GunShootListener implements Listener {
             target.setNoDamageTicks(0);
             target.setKiller(player);
 
-            // 殴り判定を防ぎ、かつ遠距離の攻撃元（シューターおよび発砲位置・弾道ベクトル）を正確に設定するため、プレイヤーの視点位置から飛翔体（Arrow）を媒介して PROJECTILE ダメージを与える
-            Arrow dummy = player.getWorld().spawn(eyeLocation, Arrow.class, s -> {
-                s.setShooter(player);
-                s.setGravity(false);
-                s.setVelocity(direction.clone().multiply(data.getProjectileSpeed()));
-            });
-            target.damage(finalDamage, dummy);
-            dummy.remove();
+            // 銃射撃としての正確なダメージ適用とインジケーター（RascraftPluginPacks連携）を両立するため、
+            // 攻撃元プレイヤーから直接ダメージを適用しつつ、近接殴りキャンセル判定をスキップさせる
+            try {
+                activeGunDamage.add(player.getUniqueId());
+                target.damage(finalDamage, player);
+            } finally {
+                activeGunDamage.remove(player.getUniqueId());
+            }
 
             target.setNoDamageTicks(0);
 

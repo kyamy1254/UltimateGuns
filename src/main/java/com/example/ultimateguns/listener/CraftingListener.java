@@ -36,7 +36,7 @@ public class CraftingListener implements Listener {
 
         for (int i = 0; i < matrix.length; i++) {
             ItemStack item = matrix[i];
-            if (item != null && item.getType() != Material.AIR) {
+            if (item != null && item.getType() != Material.AIR && item.getAmount() > 0) {
                 if (plugin.getGunItem().isAmmo(item)) {
                     hasAmmoOrMag = true;
                     if (plugin.getGunItem().isMagazine(item)) {
@@ -47,13 +47,17 @@ public class CraftingListener implements Listener {
         }
 
         if (!hasAmmoOrMag) {
+            ItemStack currentResult = inv.getResult();
+            if (currentResult != null && plugin.getGunItem().isAmmo(currentResult)) {
+                inv.setResult(new ItemStack(Material.AIR));
+            }
             return;
         }
 
         // マガジンがちょうど2つだけ置かれ、その他のアイテムが無い場合 -> マガジン統合クラフトの判定
         int nonAirCount = 0;
         for (ItemStack item : matrix) {
-            if (item != null && item.getType() != Material.AIR) {
+            if (item != null && item.getType() != Material.AIR && item.getAmount() > 0) {
                 nonAirCount++;
             }
         }
@@ -115,7 +119,7 @@ public class CraftingListener implements Listener {
 
         for (int i = 0; i < matrix.length; i++) {
             ItemStack item = matrix[i];
-            if (item != null && item.getType() != Material.AIR) {
+            if (item != null && item.getType() != Material.AIR && item.getAmount() > 0) {
                 nonAirCount++;
                 if (plugin.getGunItem().isAmmo(item)) {
                     hasAmmoOrMag = true;
@@ -204,7 +208,7 @@ public class CraftingListener implements Listener {
         int ironCount = 0;
 
         for (ItemStack item : matrix) {
-            if (item != null && item.getType() != Material.AIR) {
+            if (item != null && item.getType() != Material.AIR && item.getAmount() > 0) {
                 nonAirCount++;
                 if (plugin.getGunItem().isMagazine(item)) {
                     if (plugin.getGunItem().getMagazineAmmo(item) == 0 && emptyMag == null) {
