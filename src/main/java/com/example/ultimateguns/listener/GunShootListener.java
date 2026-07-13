@@ -232,10 +232,19 @@ public class GunShootListener implements Listener {
         Location muzzleLocation = ParticleUtil.getRightHandMuzzleLocation(player);
         ParticleUtil.playMuzzleFlash(muzzleLocation, plugin.getLogger());
 
-        // HitScan: ペレット数ぶんレイを飛ばす (反動適用前に行うことで狙った場所に弾道が出る)
-        int pellets = Math.max(1, data.getPellets());
-        for (int i = 0; i < pellets; i++) {
-            performHitScan(player, data, muzzleLocation);
+        // 立ち止まり時（地上かつ水平移動速度がほぼゼロ）またはスニーク中の場合はADS扱いにし、動的スプレッドを算出
+        boolean isMoving = player.getVelocity().clone().setY(0).lengthSquared() > 0.0001;
+        boolean isAds = (player.isOnGround() && !isMoving) || (player.isSneaking() && !plugin.getReloadManager().isReloading(player.getUniqueId(), gunType));
+        double finalSpread = plugin.getWeaponSpreadManager().calculateFinalSpread(player, isAds, gunType);
+
+        // HitScan: ショットガンの場合は極座標サンプリング分散処理へ移譲、それ以外は動的スプレッドを適用してHitScanを実行
+        if (gunType == GunType.SHOTGUN) {
+            com.example.ultimateguns.physics.ShotgunPolarDispersion.shootShotgun(player, data, muzzleLocation, finalSpread, activeGunDamage);
+        } else {
+            int pellets = Math.max(1, data.getPellets());
+            for (int i = 0; i < pellets; i++) {
+                performHitScan(player, data, muzzleLocation, finalSpread);
+            }
         }
 
         // 反動（リコイル）適用: アンチチート安全な物理ノックバックおよびオプションのカメラ視点移動
@@ -336,11 +345,14 @@ public class GunShootListener implements Listener {
      * 右側の銃口位置からの高視認性弾道を描画し、ヘッドショットや距離減衰判定を行う。
      */
     private void performHitScan(Player player, GunData data, Location muzzleLocation) {
+        performHitScan(player, data, muzzleLocation, data.getSpread());
+    }
+
+    private void performHitScan(Player player, GunData data, Location muzzleLocation, double spread) {
         Location eyeLocation = player.getEyeLocation();
         Vector direction = eyeLocation.getDirection().clone();
 
         // スプレッド（拡散）を方向ベクトルに適用
-        double spread = data.getSpread();
         if (spread > 0) {
             direction.add(new Vector(
                     (Math.random() - 0.5) * spread * 2.0,

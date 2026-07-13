@@ -47,6 +47,12 @@ public class GunManager {
                 ammoType = AmmoType.PISTOL_AMMO;
             }
 
+            // スプレッドおよび重量係数の読み込みとGunTypeへの同期
+            double hipSpread = section.getDouble("spread", type.getBaseHipSpread());
+            double adsSpread = section.getDouble("ads-spread", hipSpread * 0.1);
+            double weightModifier = section.getDouble("weight-modifier", type.getWeightModifier());
+            type.setSpreadModifiers(hipSpread, adsSpread, weightModifier);
+
             GunData data = new GunData(
                     type,
                     section.getString("display-name", type.getConfigKey()),
@@ -57,7 +63,7 @@ public class GunManager {
                     section.getInt("ammo-per-shot", 1),
                     section.getInt("magazine-size", 10),
                     section.getInt("reload-ticks", 40),
-                    section.getDouble("spread", 0.05),
+                    hipSpread,
                     section.getInt("pellets", 1),
                     section.getDouble("projectile-speed", 3.0),
                     section.getString("sound-shoot", "ENTITY_GENERIC_EXPLODE"),

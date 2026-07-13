@@ -8,6 +8,7 @@ import com.example.ultimateguns.listener.ReloadListener;
 import com.example.ultimateguns.manager.AmmoManager;
 import com.example.ultimateguns.manager.CooldownManager;
 import com.example.ultimateguns.manager.ReloadManager;
+import com.example.ultimateguns.physics.WeaponSpreadManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -22,6 +23,7 @@ public class UltimateGuns extends JavaPlugin {
     private AmmoManager ammoManager;
     private ReloadManager reloadManager;
     private com.example.ultimateguns.manager.RecipeManager recipeManager;
+    private WeaponSpreadManager weaponSpreadManager;
 
     @Override
     public void onEnable() {
@@ -35,6 +37,7 @@ public class UltimateGuns extends JavaPlugin {
         this.ammoManager = new AmmoManager(this);
         this.reloadManager = new ReloadManager(this);
         this.recipeManager = new com.example.ultimateguns.manager.RecipeManager(this);
+        this.weaponSpreadManager = new WeaponSpreadManager(this);
         this.recipeManager.registerRecipes();
 
         // リスナーの登録
@@ -42,6 +45,7 @@ public class UltimateGuns extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ReloadListener(this), this);
         getServer().getPluginManager().registerEvents(new com.example.ultimateguns.listener.CraftingListener(this), this);
         getServer().getPluginManager().registerEvents(new com.example.ultimateguns.listener.RecipeUnlockListener(this), this);
+        getServer().getPluginManager().registerEvents(weaponSpreadManager, this);
 
         // コマンドの登録
         GunsCommand gunsCommand = new GunsCommand(this);
@@ -116,6 +120,13 @@ public class UltimateGuns extends JavaPlugin {
      */
     public com.example.ultimateguns.manager.RecipeManager getRecipeManager() {
         return recipeManager;
+    }
+
+    /**
+     * @return 武器スプレッド計算マネージャー
+     */
+    public WeaponSpreadManager getWeaponSpreadManager() {
+        return weaponSpreadManager;
     }
 
     /**
