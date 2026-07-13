@@ -138,12 +138,13 @@ ammo:
     magazine-size: 15
     lore:
       - "&7拳銃用のマガジン"
+      - "&e手元に持って Shift+右クリック で弾込め"
   SHOTGUN_AMMO:
-    display-name: "&6散弾薬 &7(Shotgun Birdshot)"
+    display-name: "&612ゲージ弾 &7(12 Gauge Shell)"
     material: RED_DYE
     custom-model-data: 1020
     lore:
-      - "&7ショットガン用のバードショット弾"
+      - "&7ショットガン用の12ゲージ散弾"
   SNIPER_AMMO:
     display-name: "&9狙撃マガジン &7(Sniper Magazine)"
     material: BLUE_DYE
@@ -152,6 +153,7 @@ ammo:
     magazine-size: 5
     lore:
       - "&7スナイパー用のマガジン"
+      - "&e手元に持って Shift+右クリック で弾込め"
   SMG_AMMO:
     display-name: "&aSMGマガジン &7(SMG Magazine)"
     material: GREEN_DYE
@@ -160,6 +162,21 @@ ammo:
     magazine-size: 30
     lore:
       - "&7SMG用のマガジン"
+      - "&e手元に持って Shift+右クリック で弾込め"
+  BULLET_9MM:
+    display-name: "&e9mm弾 &7(9mm Bullet)"
+    material: GOLD_NUGGET
+    custom-model-data: 1050
+    lore:
+      - "&7拳銃・SMGマガジンの補充用弾丸"
+      - "&eマガジンを持って Shift+右クリック で装填"
+  BULLET_50BMG:
+    display-name: "&c.50 BMG弾 &7(.50 BMG Round)"
+    material: IRON_NUGGET
+    custom-model-data: 1060
+    lore:
+      - "&7スナイパーマガジンの補充用大口径弾"
+      - "&eマガジンを持って Shift+右クリック で装填"
 
 # ダメージ設定
 damage:

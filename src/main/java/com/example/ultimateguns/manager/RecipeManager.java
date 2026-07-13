@@ -19,6 +19,8 @@ public class RecipeManager {
     private final NamespacedKey keySmgEmpty;
     private final NamespacedKey keySniperEmpty;
     private final NamespacedKey keyShotgunBirdshot;
+    private final NamespacedKey keyBullet9mm;
+    private final NamespacedKey keyBullet50bmg;
 
     public RecipeManager(UltimateGuns plugin) {
         this.plugin = plugin;
@@ -26,6 +28,8 @@ public class RecipeManager {
         this.keySmgEmpty = new NamespacedKey(plugin, "empty_smg_mag");
         this.keySniperEmpty = new NamespacedKey(plugin, "empty_sniper_mag");
         this.keyShotgunBirdshot = new NamespacedKey(plugin, "shotgun_birdshot");
+        this.keyBullet9mm = new NamespacedKey(plugin, "bullet_9mm");
+        this.keyBullet50bmg = new NamespacedKey(plugin, "bullet_50bmg");
     }
 
     /**
@@ -74,7 +78,7 @@ public class RecipeManager {
             plugin.getLogger().warning("スナイパー用空マガジンレシピの登録に失敗しました: " + e.getMessage());
         }
 
-        // 4. ショットガン用バードショット x8 (鉄のインゴット x4 + 火薬 x4 + 紙 x1)
+        // 4. ショットガン用12ゲージ散弾 x8 (鉄のインゴット x4 + 火薬 x4 + 紙 x1)
         try {
             ItemStack birdshot = plugin.getGunItem().createAmmo(AmmoType.SHOTGUN_AMMO, 8);
             ShapelessRecipe shotgunRecipe = new ShapelessRecipe(keyShotgunBirdshot, birdshot);
@@ -86,7 +90,36 @@ public class RecipeManager {
             plugin.getLogger().warning("ショットガン用散弾レシピの登録に失敗しました: " + e.getMessage());
         }
 
-        plugin.getLogger().info("空マガジン・散弾のクラフトレシピを登録しました。");
+        // 5. 9mm弾 x16 (銅インゴット x2 + 火薬 x2 + 鉄塊 x1)
+        try {
+            ItemStack bullet9mm = plugin.getGunItem().createAmmo(AmmoType.BULLET_9MM, 16);
+            ShapelessRecipe recipe9mm = new ShapelessRecipe(keyBullet9mm, bullet9mm);
+            recipe9mm.addIngredient(2, Material.COPPER_INGOT);
+            recipe9mm.addIngredient(2, Material.GUNPOWDER);
+            recipe9mm.addIngredient(1, Material.IRON_NUGGET);
+            Bukkit.addRecipe(recipe9mm);
+        } catch (Exception e) {
+            plugin.getLogger().warning("9mm弾レシピの登録に失敗しました: " + e.getMessage());
+        }
+
+        // 6. .50 BMG弾 x8 (銅インゴット x3 + 火薬 x4 + 鉄インゴット x1)
+        try {
+            ItemStack bullet50bmg = plugin.getGunItem().createAmmo(AmmoType.BULLET_50BMG, 8);
+            ShapelessRecipe recipe50bmg = new ShapelessRecipe(keyBullet50bmg, bullet50bmg);
+            recipe50bmg.addIngredient(3, Material.COPPER_INGOT);
+            recipe50bmg.addIngredient(4, Material.GUNPOWDER);
+            recipe50bmg.addIngredient(1, Material.IRON_INGOT);
+            Bukkit.addRecipe(recipe50bmg);
+        } catch (Exception e) {
+            plugin.getLogger().warning(".50 BMG弾レシピの登録に失敗しました: " + e.getMessage());
+        }
+
+        plugin.getLogger().info("空マガジン・各種弾丸のクラフトレシピを登録しました。");
+
+        // オンライン全プレイヤーにただちにレシピを解放
+        for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) {
+            discoverAllRecipes(p);
+        }
     }
 
     /**
@@ -97,5 +130,23 @@ public class RecipeManager {
         Bukkit.removeRecipe(keySmgEmpty);
         Bukkit.removeRecipe(keySniperEmpty);
         Bukkit.removeRecipe(keyShotgunBirdshot);
+        Bukkit.removeRecipe(keyBullet9mm);
+        Bukkit.removeRecipe(keyBullet50bmg);
+    }
+
+    /**
+     * 指定したプレイヤーに対して全公式レシピを解放（発見済みに）する
+     */
+    public void discoverAllRecipes(org.bukkit.entity.Player player) {
+        if (player == null || !player.isOnline()) return;
+        java.util.List<NamespacedKey> keys = java.util.Arrays.asList(
+                keyPistolEmpty,
+                keySmgEmpty,
+                keySniperEmpty,
+                keyShotgunBirdshot,
+                keyBullet9mm,
+                keyBullet50bmg
+        );
+        player.discoverRecipes(keys);
     }
 }

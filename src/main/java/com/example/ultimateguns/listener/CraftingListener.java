@@ -98,14 +98,7 @@ public class CraftingListener implements Listener {
             }
         }
 
-        // 3. マガジンの弾薬充填クラフト（フルマガジンの作成）判定
-        ItemStack fullMagResult = checkMagazineFillingRecipe(matrix);
-        if (fullMagResult != null) {
-            inv.setResult(fullMagResult);
-            return;
-        }
-
-        // 上記のマガジン統合・充填クラフト以外のバニラレシピ（染料としてのクラフト等）にマガジン/弾薬が含まれている場合は無効化
+        // 上記のマガジン統合クラフト以外のバニラレシピにマガジン/弾薬が含まれている場合は無効化
         inv.setResult(new ItemStack(Material.AIR));
     }
 
@@ -172,19 +165,6 @@ public class CraftingListener implements Listener {
                 });
                 return;
             }
-        }
-
-        // 2. マガジン充填クラフト（フルマガジンの作成）かどうかの検証
-        if (checkMagazineFillingRecipe(matrix) != null) {
-            // バニラおよびBukkitのオンテイク/クイックムーブの自動消費・ロールバック衝突を確実に停止
-            event.setCancelled(true);
-            boolean isShiftClick = event.isShiftClick();
-
-            // 1tick後にクリーンな状態で安全に素材消費とアイテム付与を行う
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                executeMagazineFillingCraft(player, isShiftClick);
-            });
-            return;
         }
 
         // それ以外のクラフトに弾薬/マガジンが使われようとした場合はキャンセル
@@ -277,81 +257,6 @@ public class CraftingListener implements Listener {
         player.updateInventory();
     }
 
-    private void executeMagazineFillingCraft(Player player, boolean isShiftClick) {
-        if (!(player.getOpenInventory().getTopInventory() instanceof CraftingInventory inv)) {
-            return;
-        }
-        ItemStack[] matrix = inv.getMatrix();
-        ItemStack fillingResult = checkMagazineFillingRecipe(matrix);
-        if (fillingResult == null) {
-            inv.setResult(new ItemStack(Material.AIR));
-            player.updateInventory();
-            return;
-        }
-
-        List<Integer> requiredSlots = new ArrayList<>();
-        for (int i = 0; i < matrix.length; i++) {
-            if (matrix[i] != null && matrix[i].getType() != Material.AIR && matrix[i].getAmount() > 0) {
-                requiredSlots.add(i);
-            }
-        }
-
-        if (!isShiftClick) {
-            ItemStack cursor = player.getItemOnCursor();
-            if (cursor != null && cursor.getType() != Material.AIR) {
-                if (!cursor.isSimilar(fillingResult) || cursor.getAmount() + fillingResult.getAmount() > cursor.getMaxStackSize()) {
-                    return;
-                }
-                cursor.setAmount(cursor.getAmount() + fillingResult.getAmount());
-            } else {
-                player.setItemOnCursor(fillingResult.clone());
-            }
-
-            for (int slot : requiredSlots) {
-                consumeItemsFromSlot(inv, slot, 1);
-            }
-        } else {
-            int maxPossibleCrafts = Integer.MAX_VALUE;
-            for (int slot : requiredSlots) {
-                ItemStack slotItem = matrix[slot];
-                if (slotItem != null && slotItem.getType() != Material.AIR && slotItem.getAmount() > 0) {
-                    maxPossibleCrafts = Math.min(maxPossibleCrafts, slotItem.getAmount());
-                } else {
-                    maxPossibleCrafts = 0;
-                    break;
-                }
-            }
-
-            if (maxPossibleCrafts <= 0) {
-                return;
-            }
-
-            int craftedCount = 0;
-            for (int c = 0; c < maxPossibleCrafts; c++) {
-                HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(fillingResult.clone());
-                if (!leftover.isEmpty()) {
-                    for (ItemStack drop : leftover.values()) {
-                        player.getWorld().dropItem(player.getLocation(), drop);
-                    }
-                    craftedCount++;
-                    break;
-                }
-                craftedCount++;
-            }
-
-            if (craftedCount > 0) {
-                for (int slot : requiredSlots) {
-                    consumeItemsFromSlot(inv, slot, craftedCount);
-                }
-            }
-        }
-
-        ItemStack[] newMatrix = inv.getMatrix();
-        ItemStack nextResult = checkMagazineFillingRecipe(newMatrix);
-        inv.setResult(nextResult != null ? nextResult : new ItemStack(Material.AIR));
-        player.updateInventory();
-    }
-
     private void consumeOneItemFromSlot(CraftingInventory inv, int matrixIndex) {
         consumeItemsFromSlot(inv, matrixIndex, 1);
     }
@@ -370,68 +275,5 @@ public class CraftingListener implements Listener {
         } else {
             inv.setItem(invSlot, new ItemStack(Material.AIR));
         }
-    }
-
-    /**
-     * マガジンに弾薬素材（銅、火薬、鉄）を詰めてフルマガジンを作成するレシピの判定
-     */
-    private ItemStack checkMagazineFillingRecipe(ItemStack[] matrix) {
-        int nonAirCount = 0;
-        ItemStack emptyMag = null;
-        int copperCount = 0;
-        int gunpowderCount = 0;
-        int ironCount = 0;
-
-        for (ItemStack item : matrix) {
-            if (item != null && item.getType() != Material.AIR && item.getAmount() > 0) {
-                nonAirCount++;
-                if (plugin.getGunItem().isMagazine(item)) {
-                    if (plugin.getGunItem().getMagazineAmmo(item) == 0 && emptyMag == null) {
-                        emptyMag = item;
-                    } else {
-                        // 複数のマガジンや残弾のあるマガジンは充填レシピ対象外
-                        return null;
-                    }
-                } else if (item.getType() == Material.COPPER_INGOT) {
-                    copperCount++;
-                } else if (item.getType() == Material.GUNPOWDER) {
-                    gunpowderCount++;
-                } else if (item.getType() == Material.IRON_INGOT) {
-                    ironCount++;
-                } else {
-                    return null;
-                }
-            }
-        }
-
-        if (emptyMag == null) return null;
-        AmmoType magType = plugin.getGunItem().getAmmoType(emptyMag);
-        if (magType == null) return null;
-
-        // 1. ピストルマガジン充填: 空マガジン1 + 銅2 + 火薬3 + 鉄1 (計7個)
-        if (magType == AmmoType.PISTOL_AMMO && nonAirCount == 7 && copperCount == 2 && gunpowderCount == 3 && ironCount == 1) {
-            int max = plugin.getGunItem().getMagazineMaxAmmo(emptyMag);
-            ItemStack fullMag = plugin.getGunItem().createAmmo(AmmoType.PISTOL_AMMO, 1);
-            plugin.getGunItem().setMagazineAmmo(fullMag, max > 0 ? max : 15);
-            return fullMag;
-        }
-
-        // 2. SMGマガジン充填: 空マガジン1 + 銅3 + 鉄1 + 火薬4 (計9個)
-        if (magType == AmmoType.SMG_AMMO && nonAirCount == 9 && copperCount == 3 && ironCount == 1 && gunpowderCount == 4) {
-            int max = plugin.getGunItem().getMagazineMaxAmmo(emptyMag);
-            ItemStack fullMag = plugin.getGunItem().createAmmo(AmmoType.SMG_AMMO, 1);
-            plugin.getGunItem().setMagazineAmmo(fullMag, max > 0 ? max : 30);
-            return fullMag;
-        }
-
-        // 3. スナイパーマガジン充填: 空マガジン1 + 銅3 + 火薬3 + 鉄2 (計9個)
-        if (magType == AmmoType.SNIPER_AMMO && nonAirCount == 9 && copperCount == 3 && gunpowderCount == 3 && ironCount == 2) {
-            int max = plugin.getGunItem().getMagazineMaxAmmo(emptyMag);
-            ItemStack fullMag = plugin.getGunItem().createAmmo(AmmoType.SNIPER_AMMO, 1);
-            plugin.getGunItem().setMagazineAmmo(fullMag, max > 0 ? max : 5);
-            return fullMag;
-        }
-
-        return null;
     }
 }
