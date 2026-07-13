@@ -250,7 +250,8 @@ public class GunShootListener implements Listener {
         // 反動（リコイル）適用: アンチチート安全な物理ノックバックおよびオプションのカメラ視点移動
         if (data.getRecoilPitch() > 0 || data.getRecoilYaw() > 0) {
             // 1. アンチチートに誤検知されない物理ノックバック反動 (デフォルト true)
-            if (plugin.getConfig().getBoolean("effects.enable-knockback-recoil", true)) {
+            // 空中（ジャンプ・落下中）での発砲時は移動がガクガクになる現象（ラバーバンド・アンチチート競合）を防ぐため地上時のみ適用
+            if (plugin.getConfig().getBoolean("effects.enable-knockback-recoil", true) && player.isOnGround()) {
                 double strength = plugin.getConfig().getDouble("effects.knockback-recoil-strength", 0.08) * (data.getRecoilPitch() / 2.0);
                 if (strength > 0) {
                     Vector recoilVec = player.getEyeLocation().getDirection().clone().multiply(-strength);

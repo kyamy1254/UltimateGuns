@@ -48,10 +48,6 @@ public class CraftingListener implements Listener {
         }
 
         if (!hasAmmoOrMag) {
-            ItemStack currentResult = inv.getResult();
-            if (currentResult != null && plugin.getGunItem().isAmmo(currentResult)) {
-                inv.setResult(new ItemStack(Material.AIR));
-            }
             return;
         }
 
