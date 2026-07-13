@@ -27,6 +27,10 @@ public class GunData {
     private final float recoilYaw;
     private final double headshotMultiplier;
     private final boolean incrementalReload;
+    private final double penaltyLook;
+    private final double penaltyMove;
+    private final double penaltySprint;
+    private final double penaltyJump;
 
     public GunData(
             GunType type,
@@ -50,7 +54,11 @@ public class GunData {
             float recoilPitch,
             float recoilYaw,
             double headshotMultiplier,
-            boolean incrementalReload) {
+            boolean incrementalReload,
+            double penaltyLook,
+            double penaltyMove,
+            double penaltySprint,
+            double penaltyJump) {
         this.type = type;
         this.displayName = displayName;
         this.damage = damage;
@@ -73,6 +81,10 @@ public class GunData {
         this.recoilYaw = recoilYaw;
         this.headshotMultiplier = headshotMultiplier;
         this.incrementalReload = incrementalReload;
+        this.penaltyLook = penaltyLook;
+        this.penaltyMove = penaltyMove;
+        this.penaltySprint = penaltySprint;
+        this.penaltyJump = penaltyJump;
     }
 
     public GunType getType() { return type; }
@@ -97,4 +109,8 @@ public class GunData {
     public float getRecoilYaw() { return recoilYaw; }
     public double getHeadshotMultiplier() { return headshotMultiplier; }
     public boolean isIncrementalReload() { return incrementalReload; }
+    public double getPenaltyLook() { return penaltyLook; }
+    public double getPenaltyMove() { return penaltyMove; }
+    public double getPenaltySprint() { return penaltySprint; }
+    public double getPenaltyJump() { return penaltyJump; }
 }

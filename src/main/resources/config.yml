@@ -3,7 +3,7 @@
 # ========================================
 
 # 設定ファイルバージョン（自動更新用）
-config-version: 6
+config-version: 7
 
 # メッセージプレフィックス
 prefix: "&8[&6UltimateGuns&8]&r"
@@ -20,6 +20,10 @@ guns:
     magazine-size: 12
     reload-ticks: 40
     spread: 0.05
+    penalty-look: 1.2
+    penalty-move: 3.0
+    penalty-sprint: 5.5
+    penalty-jump: 8.0
     projectile-speed: 3.0
     custom-model-data: 1001
     custom-model-data-empty: 2001
@@ -49,6 +53,10 @@ guns:
     magazine-size: 6
     reload-ticks: 90
     spread: 0.08
+    penalty-look: 1.5
+    penalty-move: 4.0
+    penalty-sprint: 7.0
+    penalty-jump: 10.0
     pellets: 6
     projectile-speed: 2.5
     custom-model-data: 1002
@@ -80,6 +88,10 @@ guns:
     magazine-size: 5
     reload-ticks: 80
     spread: 0.01
+    penalty-look: 3.0
+    penalty-move: 6.0
+    penalty-sprint: 12.0
+    penalty-jump: 15.0
     projectile-speed: 5.0
     custom-model-data: 1003
     custom-model-data-empty: 2003
@@ -109,6 +121,10 @@ guns:
     magazine-size: 30
     reload-ticks: 50
     spread: 0.075
+    penalty-look: 0.8
+    penalty-move: 2.0
+    penalty-sprint: 4.0
+    penalty-jump: 6.0
     projectile-speed: 3.5
     custom-model-data: 1004
     custom-model-data-empty: 2004

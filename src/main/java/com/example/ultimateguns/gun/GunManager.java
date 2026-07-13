@@ -47,11 +47,13 @@ public class GunManager {
                 ammoType = AmmoType.PISTOL_AMMO;
             }
 
-            // スプレッドおよび重量係数の読み込みとGunTypeへの同期
+            // スプレッドおよび個別ペナルティの読み込み
             double hipSpread = section.getDouble("spread", type.getBaseHipSpread());
-            double adsSpread = section.getDouble("ads-spread", hipSpread * 0.1);
-            double weightModifier = section.getDouble("weight-modifier", type.getWeightModifier());
-            type.setSpreadModifiers(hipSpread, adsSpread, weightModifier);
+            double penaltyLook = section.getDouble("penalty-look", 1.2);
+            double penaltyMove = section.getDouble("penalty-move", 3.0);
+            double penaltySprint = section.getDouble("penalty-sprint", 5.5);
+            double penaltyJump = section.getDouble("penalty-jump", 8.0);
+            type.setSpreadModifiers(hipSpread, hipSpread, 1.0);
 
             GunData data = new GunData(
                     type,
@@ -75,7 +77,11 @@ public class GunManager {
                     (float) section.getDouble("recoil-pitch", 0.0),
                     (float) section.getDouble("recoil-yaw", 0.0),
                     section.getDouble("headshot-multiplier", 1.5),
-                    section.getBoolean("incremental-reload", type == GunType.SHOTGUN)
+                    section.getBoolean("incremental-reload", type == GunType.SHOTGUN),
+                    penaltyLook,
+                    penaltyMove,
+                    penaltySprint,
+                    penaltyJump
             );
 
             gunDataMap.put(type, data);

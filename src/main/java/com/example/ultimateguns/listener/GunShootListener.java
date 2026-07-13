@@ -235,7 +235,7 @@ public class GunShootListener implements Listener {
         // 立ち止まり時（地上かつ水平移動速度がほぼゼロ）またはスニーク中の場合はADS扱いにし、動的スプレッドを算出
         boolean isMoving = player.getVelocity().clone().setY(0).lengthSquared() > 0.0001;
         boolean isAds = (player.isOnGround() && !isMoving) || (player.isSneaking() && !plugin.getReloadManager().isReloading(player.getUniqueId(), gunType));
-        double finalSpread = plugin.getWeaponSpreadManager().calculateFinalSpread(player, isAds, gunType);
+        double finalSpread = plugin.getWeaponSpreadManager().calculateFinalSpread(player, isAds, data);
 
         // HitScan: ショットガンの場合は極座標サンプリング分散処理へ移譲、それ以外は動的スプレッドを適用してHitScanを実行
         if (gunType == GunType.SHOTGUN) {

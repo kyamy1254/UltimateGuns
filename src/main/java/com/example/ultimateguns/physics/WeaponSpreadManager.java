@@ -1,6 +1,7 @@
 package com.example.ultimateguns.physics;
 
 import com.example.ultimateguns.UltimateGuns;
+import com.example.ultimateguns.gun.GunData;
 import com.example.ultimateguns.gun.GunType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -67,49 +68,61 @@ public class WeaponSpreadManager implements Listener {
     }
 
     /**
-     * リアルタイムなプレイヤー状態に基づいて最終スプレッド値を算出する
+     * リアルタイムなプレイヤー状態および銃ごとの個別ペナルティに基づいて最終スプレッド値を算出する
      * @param player プレイヤー
-     * @param isAds ADS状態かどうか（自動静止ADS等）
-     * @param gunType 銃種
+     * @param isAds ADS状態かどうか（静止時およびスニーク時等）
+     * @param data 銃データ
      * @return 最終スプレッド（拡散度）
      */
-    public double calculateFinalSpread(Player player, boolean isAds, GunType gunType) {
-        if (gunType == null) return 0.05;
+    public double calculateFinalSpread(Player player, boolean isAds, GunData data) {
+        if (data == null) return 0.05;
 
-        // 1. 基礎スプレッド (Base)
-        // ADS時は設定ファイル/定義の基礎ADSスプレッド (または 10% 縮小値) を基準にする
-        double baseSpread = isAds ? (gunType.getBaseAdsSpread() * 0.1) : gunType.getBaseHipSpread();
+        // 1. 基礎スプレッド (ADS・静止時の偏差値基準)
+        double baseSpread = data.getSpread();
 
         double penalty = 0.0;
 
-        // 2. 視線移動ペナルティ (Look Speed Penalty)
-        // 視線を素早く振っている (delta > 1.5) 場合はペナルティ +1.2 を加算
-        Double lookDelta = lookSpeedDeltaMap.getOrDefault(player.getUniqueId(), 0.0);
-        if (lookDelta != null && lookDelta > 1.5) {
-            penalty += 1.2;
-        }
-
-        // 3. 移動・ダッシュペナルティ (Movement/Sprint Penalty - Exclusive)
-        // Y軸の上下移動を除外した水平移動速度でチェック
+        // 2. 移動・ダッシュペナルティ (Movement/Sprint Penalty)
         boolean isSprinting = player.isSprinting();
         double horizontalSpeedSq = player.getVelocity().clone().setY(0).lengthSquared();
         boolean isMoving = horizontalSpeedSq > 0.0001;
 
-        if (isSprinting) {
-            penalty += 5.5;
-        } else if (isMoving) {
-            penalty += 3.0;
+        if (!isAds) {
+            if (isSprinting) {
+                penalty += data.getPenaltySprint();
+            } else if (isMoving) {
+                penalty += data.getPenaltyMove();
+            }
+        } else {
+            // ADS判定中でもダッシュ中の場合などはペナルティを加算
+            if (isSprinting) {
+                penalty += data.getPenaltySprint();
+            }
+        }
+
+        // 3. 視線移動ペナルティ (Look Speed Penalty)
+        Double lookDelta = lookSpeedDeltaMap.getOrDefault(player.getUniqueId(), 0.0);
+        if (lookDelta != null && lookDelta > 1.5) {
+            penalty += data.getPenaltyLook();
         }
 
         // 4. 空中・ジャンプペナルティ (Airborne/Jump Penalty)
         if (!player.isOnGround()) {
-            penalty += 8.0;
+            penalty += data.getPenaltyJump();
         }
 
         // 5. 最終計算 (Final Calculation)
-        // ペナルティの総和に武器種ごとの重量係数 (weightModifier) を掛け、スケール変換のうえ基礎スプレッドに加算
-        double finalSpread = baseSpread + (penalty * gunType.getWeightModifier() * PENALTY_SCALE);
+        double finalSpread = baseSpread + (penalty * PENALTY_SCALE);
         return Math.max(0.0001, finalSpread);
+    }
+
+    /**
+     * 旧互換・過渡期用のGunType指定オーバーロード
+     */
+    public double calculateFinalSpread(Player player, boolean isAds, GunType gunType) {
+        if (gunType == null) return 0.05;
+        GunData data = plugin.getGunManager().getGunData(gunType);
+        return calculateFinalSpread(player, isAds, data);
     }
 
     /**
