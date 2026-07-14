@@ -18,7 +18,7 @@
         "type": "minecraft:select",
         "property": "minecraft:charge_type",
         "cases": [
-          { "when": "none", "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_standby" } },
+          { "when": "none", "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow" } },
           { "when": "rocket", "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_firework" } }
         ],
         "fallback": { "type": "minecraft:model", "model": "minecraft:item/crossbow_arrow" }
