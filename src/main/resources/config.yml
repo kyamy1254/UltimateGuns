@@ -45,19 +45,19 @@ guns:
 
   shotgun:
     display-name: "&6ショットガン &7(Shotgun)"
-    damage: 4.0
+    damage: 3.0
     cooldown-ticks: 25
     range: 30.0
     ammo-type: SHOTGUN_AMMO
     ammo-per-shot: 1
     magazine-size: 6
-    reload-ticks: 90
+    reload-ticks: 120
     spread: 0.08
     penalty-look: 1.5
     penalty-move: 4.0
-    penalty-sprint: 7.0
-    penalty-jump: 10.0
-    pellets: 6
+    penalty-sprint: 5.0
+    penalty-jump: 7.0
+    pellets: 12
     projectile-speed: 2.5
     custom-model-data: 1002
     custom-model-data-empty: 2002
