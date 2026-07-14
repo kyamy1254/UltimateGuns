@@ -30,18 +30,162 @@
       }
     },
     "entries": [
-      { "threshold": 1001, "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol" } },
-      { "threshold": 1002, "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun" } },
-      { "threshold": 1003, "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper" } },
-      { "threshold": 1004, "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg" } },
-      { "threshold": 2001, "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol" } },
-      { "threshold": 2002, "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun" } },
-      { "threshold": 2003, "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper" } },
-      { "threshold": 2004, "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg" } },
-      { "threshold": 3001, "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol" } },
-      { "threshold": 3002, "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun" } },
-      { "threshold": 3003, "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper" } },
-      { "threshold": 3004, "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg" } }
+      {
+        "threshold": 1001,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/pistol" }
+        }
+      },
+      {
+        "threshold": 1002,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun_1_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun_1_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun_1_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun" }
+        }
+      },
+      {
+        "threshold": 1003,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper_1_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper_1_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper_1_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/sniper" }
+        }
+      },
+      {
+        "threshold": 1004,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg_1_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg_1_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg_1_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/smg" }
+        }
+      },
+      {
+        "threshold": 2001,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/pistol" }
+        }
+      },
+      {
+        "threshold": 2002,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun_1_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun_1_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun_1_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun" }
+        }
+      },
+      {
+        "threshold": 2003,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper_1_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper_1_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper_1_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/sniper" }
+        }
+      },
+      {
+        "threshold": 2004,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg_1_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg_1_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg_1_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/smg" }
+        }
+      },
+      {
+        "threshold": 3001,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/pistol" }
+        }
+      },
+      {
+        "threshold": 3002,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun_1_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun_1_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun_1_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun" }
+        }
+      },
+      {
+        "threshold": 3003,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper_1_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper_1_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper_1_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/sniper" }
+        }
+      },
+      {
+        "threshold": 3004,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg_1_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg_1_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg_1_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/smg" }
+        }
+      }
     ]
   }
 }
