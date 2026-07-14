@@ -51,6 +51,11 @@ public class GunItem {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
+        // クロスボウの場合は常にチャージ状態（両手持ちエイムモーション）にする
+        if (meta instanceof org.bukkit.inventory.meta.CrossbowMeta crossbowMeta) {
+            crossbowMeta.addChargedProjectile(new ItemStack(Material.ARROW));
+        }
+
         // 表示名の設定（アイテム名に初期弾数を表示）
         meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + data.getMagazineSize() + " &8/ &7" + data.getMagazineSize() + "&8]"));
 
@@ -341,12 +346,7 @@ public class GunItem {
      * 銃種に対応するマテリアルを返す
      */
     private Material getMaterialForGun(GunType type) {
-        return switch (type) {
-            case PISTOL -> Material.IRON_HOE;
-            case SHOTGUN -> Material.GOLDEN_HOE;
-            case SNIPER -> Material.DIAMOND_HOE;
-            case SMG -> Material.STONE_HOE;
-        };
+        return Material.CROSSBOW;
     }
 
     /**
