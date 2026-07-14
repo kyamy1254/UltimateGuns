@@ -1,0 +1,173 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "fallback": {
+      "type": "minecraft:condition",
+      "property": "minecraft:using_item",
+      "on_true": {
+        "type": "minecraft:range_dispatch",
+        "property": "minecraft:crossbow/pull",
+        "entries": [
+          { "threshold": 0.58, "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_1" } },
+          { "threshold": 1.0,  "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_2" } }
+        ],
+        "fallback": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_0" }
+      },
+      "on_false": {
+        "type": "minecraft:condition",
+        "property": "minecraft:has_component",
+        "component": "minecraft:charged_projectiles",
+        "on_true": {
+          "type": "minecraft:select",
+          "property": "minecraft:charge_type",
+          "cases": [
+            { "when": "rocket", "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_firework" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "minecraft:item/crossbow_arrow" }
+        },
+        "on_false": { "type": "minecraft:model", "model": "minecraft:item/crossbow" }
+      }
+    },
+    "entries": [
+      {
+        "threshold": 1001,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol" }
+      },
+      {
+        "threshold": 1002,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun" }
+      },
+      {
+        "threshold": 1003,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper" }
+      },
+      {
+        "threshold": 1004,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg" }
+      },
+      {
+        "threshold": 1005,
+        "fallback": {
+          "type": "minecraft:condition",
+          "property": "minecraft:using_item",
+          "on_true": {
+            "type": "minecraft:range_dispatch",
+            "property": "minecraft:crossbow/pull",
+            "entries": [
+              { "threshold": 0.58, "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_1" } },
+              { "threshold": 1.0,  "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_2" } }
+            ],
+            "fallback": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_0" }
+          },
+          "on_false": {
+            "type": "minecraft:condition",
+            "property": "minecraft:has_component",
+            "component": "minecraft:charged_projectiles",
+            "on_true": {
+              "type": "minecraft:select",
+              "property": "minecraft:charge_type",
+              "cases": [
+                { "when": "rocket", "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_firework" } }
+              ],
+              "fallback": { "type": "minecraft:model", "model": "minecraft:item/crossbow_arrow" }
+            },
+            "on_false": { "type": "minecraft:model", "model": "minecraft:item/crossbow" }
+          }
+        }
+      },
+      {
+        "threshold": 2001,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol" }
+      },
+      {
+        "threshold": 2002,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun" }
+      },
+      {
+        "threshold": 2003,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper" }
+      },
+      {
+        "threshold": 2004,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg" }
+      },
+      {
+        "threshold": 2005,
+        "fallback": {
+          "type": "minecraft:condition",
+          "property": "minecraft:using_item",
+          "on_true": {
+            "type": "minecraft:range_dispatch",
+            "property": "minecraft:crossbow/pull",
+            "entries": [
+              { "threshold": 0.58, "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_1" } },
+              { "threshold": 1.0,  "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_2" } }
+            ],
+            "fallback": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_0" }
+          },
+          "on_false": {
+            "type": "minecraft:condition",
+            "property": "minecraft:has_component",
+            "component": "minecraft:charged_projectiles",
+            "on_true": {
+              "type": "minecraft:select",
+              "property": "minecraft:charge_type",
+              "cases": [
+                { "when": "rocket", "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_firework" } }
+              ],
+              "fallback": { "type": "minecraft:model", "model": "minecraft:item/crossbow_arrow" }
+            },
+            "on_false": { "type": "minecraft:model", "model": "minecraft:item/crossbow" }
+          }
+        }
+      },
+      {
+        "threshold": 3001,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/pistol" }
+      },
+      {
+        "threshold": 3002,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/shotgun" }
+      },
+      {
+        "threshold": 3003,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/sniper" }
+      },
+      {
+        "threshold": 3004,
+        "model": { "type": "minecraft:model", "model": "ultimateguns:item/smg" }
+      },
+      {
+        "threshold": 3005,
+        "fallback": {
+          "type": "minecraft:condition",
+          "property": "minecraft:using_item",
+          "on_true": {
+            "type": "minecraft:range_dispatch",
+            "property": "minecraft:crossbow/pull",
+            "entries": [
+              { "threshold": 0.58, "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_1" } },
+              { "threshold": 1.0,  "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_2" } }
+            ],
+            "fallback": { "type": "minecraft:model", "model": "minecraft:item/crossbow_pulling_0" }
+          },
+          "on_false": {
+            "type": "minecraft:condition",
+            "property": "minecraft:has_component",
+            "component": "minecraft:charged_projectiles",
+            "on_true": {
+              "type": "minecraft:select",
+              "property": "minecraft:charge_type",
+              "cases": [
+                { "when": "rocket", "model": { "type": "minecraft:model", "model": "minecraft:item/crossbow_firework" } }
+              ],
+              "fallback": { "type": "minecraft:model", "model": "minecraft:item/crossbow_arrow" }
+            },
+            "on_false": { "type": "minecraft:model", "model": "minecraft:item/crossbow" }
+          }
+        }
+      }
+    ]
+  }
+}
