@@ -443,13 +443,13 @@
 	],
 	"display": {
 		"thirdperson_righthand": {
-			"rotation": [-45, -90, 0],
+			"rotation": [-45, -110, 0],
 			"translation": [-1.5, 0, -4.25],
 			"scale": [1.5, 1.5, 2.5]
 		},
 		"thirdperson_lefthand": {
-			"rotation": [-45, 90, 0],
-			"translation": [1.5, 0, -4.25],
+			"rotation": [-45, 70, 0],
+			"translation": [2.75, 0, -4.25],
 			"scale": [1.5, 1.5, 2]
 		},
 		"firstperson_righthand": {
