@@ -11,7 +11,9 @@ public enum GunType {
     /** スナイパーライフル - 長距離高火力型 */
     SNIPER("sniper", 0.01, 0.001, 2.5),
     /** サブマシンガン - 高連射型 */
-    SMG("smg", 0.075, 0.0075, 0.5);
+    SMG("smg", 0.075, 0.0075, 0.5),
+    /** RPG-7 - 爆発型 */
+    RPG7("rpg7", 0.1, 0.01, 3.0);
 
     /** config.yml のキー名 */
     private final String configKey;

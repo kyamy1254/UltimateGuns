@@ -15,7 +15,9 @@ public enum AmmoType {
     /** 9mm弾丸 (ピストル・SMG補充用) */
     BULLET_9MM("BULLET_9MM"),
     /** .50 BMG弾丸 (スナイパー補充用) */
-    BULLET_50BMG("BULLET_50BMG");
+    BULLET_50BMG("BULLET_50BMG"),
+    /** RPG用弾薬 */
+    RPG_AMMO("RPG_AMMO");
 
     /** config.yml のキー名 */
     private final String configKey;

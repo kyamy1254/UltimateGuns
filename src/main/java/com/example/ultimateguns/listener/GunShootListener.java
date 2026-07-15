@@ -240,6 +240,8 @@ public class GunShootListener implements Listener {
         // HitScan: ショットガンの場合は極座標サンプリング分散処理へ移譲、それ以外は動的スプレッドを適用してHitScanを実行
         if (gunType == GunType.SHOTGUN) {
             com.example.ultimateguns.physics.ShotgunPolarDispersion.shootShotgun(player, data, muzzleLocation, finalSpread, activeGunDamage);
+        } else if (gunType == GunType.RPG7) {
+            shootRpgProjectile(player, data, muzzleLocation, finalSpread);
         } else {
             int pellets = Math.max(1, data.getPellets());
             for (int i = 0; i < pellets; i++) {
@@ -425,9 +427,6 @@ public class GunShootListener implements Listener {
         }
     }
 
-    /**
-     * 距離減衰後のダメージを計算する
-     */
     private double calculateFalloffDamage(double baseDamage, double distance, double maxRange) {
         if (!plugin.getConfig().getBoolean("damage.falloff-enabled", true)) {
             return baseDamage;
@@ -436,5 +435,71 @@ public class GunShootListener implements Listener {
         double ratio = Math.min(distance / maxRange, 1.0);
         double damage = baseDamage * (1.0 - ratio * falloffRate);
         return Math.max(damage, 1.0);
+    }
+
+    private void shootRpgProjectile(Player player, GunData data, Location muzzleLocation, double spread) {
+        Location eyeLocation = player.getEyeLocation();
+        Vector direction = eyeLocation.getDirection().clone();
+
+        if (spread > 0) {
+            direction.add(new Vector(
+                    (Math.random() - 0.5) * spread * 2.0,
+                    (Math.random() - 0.5) * spread * 2.0,
+                    (Math.random() - 0.5) * spread * 2.0
+            )).normalize();
+        }
+
+        double speed = data.getProjectileSpeed();
+        Location currentLocation = muzzleLocation.clone();
+
+        new BukkitRunnable() {
+            int ticks = 0;
+            @Override
+            public void run() {
+                if (ticks++ > (int)(data.getRange() / speed) || !currentLocation.getChunk().isLoaded()) {
+                    this.cancel();
+                    return;
+                }
+
+                Vector step = direction.clone().multiply(speed);
+                RayTraceResult result = player.getWorld().rayTrace(
+                        currentLocation, direction, speed, FluidCollisionMode.NEVER, false, 0.2,
+                        entity -> entity != player && entity instanceof LivingEntity
+                );
+
+                if (result != null) {
+                    Location hitLoc = result.getHitPosition().toLocation(player.getWorld());
+                    createRpgExplosion(hitLoc, player, data.getDamage());
+                    this.cancel();
+                    return;
+                }
+
+                currentLocation.add(step);
+                player.getWorld().spawnParticle(org.bukkit.Particle.CAMPFIRE_COSY_SMOKE, currentLocation, 5, 0.1, 0.1, 0.1, 0.0);
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    private void createRpgExplosion(Location loc, Player player, double damage) {
+        loc.getWorld().spawnParticle(org.bukkit.Particle.EXPLOSION, loc, 1);
+        loc.getWorld().spawnParticle(org.bukkit.Particle.CAMPFIRE_COSY_SMOKE, loc, 50, 2.0, 2.0, 2.0, 0.05);
+        loc.getWorld().playSound(loc, org.bukkit.Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 1.0f);
+        
+        double radius = 4.0;
+        for (org.bukkit.entity.Entity entity : loc.getWorld().getNearbyEntities(loc, radius, radius, radius)) {
+            if (entity instanceof LivingEntity && entity != player) {
+                LivingEntity target = (LivingEntity) entity;
+                double distance = target.getLocation().distance(loc);
+                double falloffDamage = damage * (1.0 - (distance / radius));
+                if (falloffDamage > 0) {
+                    try {
+                        activeGunDamage.add(player.getUniqueId());
+                        target.damage(falloffDamage, player);
+                    } finally {
+                        activeGunDamage.remove(player.getUniqueId());
+                    }
+                }
+            }
+        }
     }
 }

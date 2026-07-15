@@ -144,6 +144,39 @@ guns:
       - "&e右クリック&7で発砲"
       - "&eShift+右クリック&7でリロード"
 
+  rpg7:
+    display-name: "&4RPG-7 &7(Rocket Propelled Grenade)"
+    damage: 25.0
+    cooldown-ticks: 80
+    range: 100.0
+    ammo-type: RPG_AMMO
+    ammo-per-shot: 1
+    magazine-size: 1
+    reload-ticks: 80
+    spread: 0.05
+    penalty-look: 4.0
+    penalty-move: 8.0
+    penalty-sprint: 15.0
+    penalty-jump: 20.0
+    projectile-speed: 1.0
+    custom-model-data: 1005
+    custom-model-data-empty: 2005
+    custom-model-data-reload: 3005
+    recoil-pitch: 8.0
+    recoil-yaw: 2.0
+    headshot-multiplier: 1.0
+    sound-shoot: ENTITY_FIREWORK_ROCKET_LAUNCH
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
+    particle-shoot: CAMPFIRE_COSY_SMOKE
+    lore:
+      - "&7ダメージ: &c25.0 (爆発)"
+      - "&7連射速度: &4単発"
+      - "&7射程: &e長距離"
+      - "&7弾薬: &bRPG Ammo"
+      - ""
+      - "&e右クリック&7で発砲"
+      - "&eShift+右クリック&7でリロード"
+
 # 弾薬設定
 ammo:
   PISTOL_AMMO:
@@ -193,6 +226,12 @@ ammo:
     lore:
       - "&7スナイパーマガジンの補充用大口径弾"
       - "&eマガジンを持って Shift+右クリック で装填"
+  RPG_AMMO:
+    display-name: "&4RPG弾頭 &7(RPG Rocket)"
+    material: FIREWORK_STAR
+    custom-model-data: 1070
+    lore:
+      - "&7RPG-7用のロケット弾頭"
 
 # ダメージ設定
 damage:
