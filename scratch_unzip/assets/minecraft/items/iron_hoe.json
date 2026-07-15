@@ -1,0 +1,182 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "1001",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": "gui",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/pistol_icon"
+              }
+            },
+            {
+              "when": "fixed",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/pistol_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/pistol"
+          }
+        }
+      },
+      {
+        "when": "2001",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": "gui",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/pistol_icon"
+              }
+            },
+            {
+              "when": "fixed",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/pistol_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/pistol"
+          }
+        }
+      },
+      {
+        "when": "3001",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": "gui",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/pistol_icon"
+              }
+            },
+            {
+              "when": "fixed",
+              "model": {
+                "type": "minecraft:model",
+                "model": "ultimateguns:item/pistol_icon"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "ultimateguns:item/pistol"
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:range_dispatch",
+      "property": "minecraft:custom_model_data",
+      "index": 0,
+      "entries": [
+        {
+          "threshold": 1001.0,
+          "model": {
+            "type": "minecraft:select",
+            "property": "minecraft:display_context",
+            "cases": [
+              {
+                "when": "gui",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/pistol_icon"
+                }
+              },
+              {
+                "when": "fixed",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/pistol_icon"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "ultimateguns:item/pistol"
+            }
+          }
+        },
+        {
+          "threshold": 2001.0,
+          "model": {
+            "type": "minecraft:select",
+            "property": "minecraft:display_context",
+            "cases": [
+              {
+                "when": "gui",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/pistol_icon"
+                }
+              },
+              {
+                "when": "fixed",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/pistol_icon"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "ultimateguns:item/pistol"
+            }
+          }
+        },
+        {
+          "threshold": 3001.0,
+          "model": {
+            "type": "minecraft:select",
+            "property": "minecraft:display_context",
+            "cases": [
+              {
+                "when": "gui",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/pistol_icon"
+                }
+              },
+              {
+                "when": "fixed",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "ultimateguns:item/pistol_icon"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "ultimateguns:item/pistol"
+            }
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "minecraft:item/iron_hoe"
+      }
+    }
+  }
+}
