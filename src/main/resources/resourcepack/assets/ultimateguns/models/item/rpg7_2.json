@@ -7,7 +7,7 @@
 	},
 	"elements": [
 		{
-			"name": "rpg7_2_0",
+			"name": "RPG7_1_0",
 			"from": [0.5, 14.5, 7],
 			"to": [1.5, 15.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -21,7 +21,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_1",
+			"name": "RPG7_1_1",
 			"from": [1.5, 12.5, 7],
 			"to": [2.5, 15, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -35,7 +35,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_2",
+			"name": "RPG7_1_2",
 			"from": [1, 13.5, 7],
 			"to": [1.5, 14.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -49,7 +49,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_3",
+			"name": "RPG7_1_3",
 			"from": [2.5, 12, 7],
 			"to": [3.5, 14.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -63,7 +63,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_4",
+			"name": "RPG7_1_4",
 			"from": [3.5, 11, 7],
 			"to": [4, 14, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -77,7 +77,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_5",
+			"name": "RPG7_1_5",
 			"from": [2, 12, 7],
 			"to": [2.5, 12.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -91,7 +91,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_6",
+			"name": "RPG7_1_6",
 			"from": [4, 11, 7],
 			"to": [5, 12.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -105,7 +105,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_7",
+			"name": "RPG7_1_7",
 			"from": [6, 11.5, 7],
 			"to": [6.5, 12, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -119,7 +119,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_8",
+			"name": "RPG7_1_8",
 			"from": [5, 9, 7],
 			"to": [6, 11.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -133,7 +133,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_9",
+			"name": "RPG7_1_9",
 			"from": [4.5, 10, 7],
 			"to": [5, 11, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -147,7 +147,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_10",
+			"name": "RPG7_1_10",
 			"from": [6, 9, 7],
 			"to": [6.5, 10.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -161,7 +161,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_11",
+			"name": "RPG7_1_11",
 			"from": [4, 9.5, 7],
 			"to": [4.5, 10, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -175,7 +175,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_12",
+			"name": "RPG7_1_12",
 			"from": [6.5, 8.5, 7],
 			"to": [7, 10, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -189,7 +189,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_13",
+			"name": "RPG7_1_13",
 			"from": [4.5, 8, 7],
 			"to": [5, 9.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -203,7 +203,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_14",
+			"name": "RPG7_1_14",
 			"from": [7, 8, 7],
 			"to": [7.5, 9.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -217,7 +217,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_15",
+			"name": "RPG7_1_15",
 			"from": [4, 8, 7],
 			"to": [4.5, 9, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -231,7 +231,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_16",
+			"name": "RPG7_1_16",
 			"from": [5, 8.5, 7],
 			"to": [5.5, 9, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -245,7 +245,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_17",
+			"name": "RPG7_1_17",
 			"from": [7.5, 7, 7],
 			"to": [8, 9, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -259,7 +259,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_18",
+			"name": "RPG7_1_18",
 			"from": [9, 8.5, 7],
 			"to": [9.5, 9, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -273,7 +273,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_19",
+			"name": "RPG7_1_19",
 			"from": [8, 7, 7],
 			"to": [9, 8.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -287,7 +287,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_20",
+			"name": "RPG7_1_20",
 			"from": [7, 6.5, 7],
 			"to": [7.5, 7.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -301,7 +301,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_21",
+			"name": "RPG7_1_21",
 			"from": [9, 6, 7],
 			"to": [9.5, 7.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -315,7 +315,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_22",
+			"name": "RPG7_1_22",
 			"from": [6.5, 6, 7],
 			"to": [7, 7, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -329,7 +329,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_23",
+			"name": "RPG7_1_23",
 			"from": [8.5, 6.5, 7],
 			"to": [9, 7, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -343,7 +343,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_24",
+			"name": "RPG7_1_24",
 			"from": [9.5, 5.5, 7],
 			"to": [10, 7, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -357,7 +357,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_25",
+			"name": "RPG7_1_25",
 			"from": [10, 5, 7],
 			"to": [10.5, 6.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -371,7 +371,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_26",
+			"name": "RPG7_1_26",
 			"from": [10.5, 4.5, 7],
 			"to": [11, 6, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -385,7 +385,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_27",
+			"name": "RPG7_1_27",
 			"from": [11, 4, 7],
 			"to": [11.5, 5.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -399,7 +399,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_28",
+			"name": "RPG7_1_28",
 			"from": [11.5, 3.5, 7],
 			"to": [12, 5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -413,7 +413,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_29",
+			"name": "RPG7_1_29",
 			"from": [12, 3, 7],
 			"to": [12.5, 4.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -427,7 +427,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_30",
+			"name": "RPG7_1_30",
 			"from": [12.5, 2, 7],
 			"to": [13, 4, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -441,7 +441,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_31",
+			"name": "RPG7_1_31",
 			"from": [13, 1, 7],
 			"to": [14, 3.5, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -455,7 +455,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_32",
+			"name": "RPG7_1_32",
 			"from": [14, 2, 7],
 			"to": [15, 3, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -469,7 +469,7 @@
 			}
 		},
 		{
-			"name": "rpg7_2_33",
+			"name": "RPG7_1_33",
 			"from": [14, 1.5, 7],
 			"to": [14.5, 2, 7.5],
 			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
@@ -510,7 +510,7 @@
 	},
 	"groups": [
 		{
-			"name": "rpg7_2",
+			"name": "RPG7_1",
 			"origin": [8, 8, 8],
 			"scope": 0,
 			"color": 0,
