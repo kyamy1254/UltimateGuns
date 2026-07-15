@@ -475,15 +475,15 @@ public class GunShootListener implements Listener {
                 }
 
                 currentLocation.add(step);
-                player.getWorld().spawnParticle(org.bukkit.Particle.CAMPFIRE_COSY_SMOKE, currentLocation, 5, 0.1, 0.1, 0.1, 0.0);
+                org.bukkit.Particle.DustOptions dust = new org.bukkit.Particle.DustOptions(org.bukkit.Color.WHITE, 1.5f);
+                player.getWorld().spawnParticle(org.bukkit.Particle.DUST, currentLocation, 5, 0.1, 0.1, 0.1, 0.0, dust);
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
     private void createRpgExplosion(Location loc, Player player, double damage) {
-        loc.getWorld().spawnParticle(org.bukkit.Particle.EXPLOSION, loc, 1);
-        loc.getWorld().spawnParticle(org.bukkit.Particle.CAMPFIRE_COSY_SMOKE, loc, 50, 2.0, 2.0, 2.0, 0.05);
-        loc.getWorld().playSound(loc, org.bukkit.Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 1.0f);
+        loc.getWorld().spawnParticle(org.bukkit.Particle.EXPLOSION_EMITTER, loc, 1);
+        loc.getWorld().playSound(loc, org.bukkit.Sound.ENTITY_GENERIC_EXPLODE, 4.0f, 1.0f);
         
         double radius = 4.0;
         for (org.bukkit.entity.Entity entity : loc.getWorld().getNearbyEntities(loc, radius, radius, radius)) {
