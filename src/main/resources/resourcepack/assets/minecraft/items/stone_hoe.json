@@ -70,10 +70,10 @@
           "type": "minecraft:select",
           "property": "minecraft:display_context",
           "cases": [
-            { "when": "gui", "model": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_1_icon" } },
-            { "when": "fixed", "model": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_1_icon" } }
+            { "when": "gui", "model": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_2_icon" } },
+            { "when": "fixed", "model": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_2_icon" } }
           ],
-          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7" }
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_2" }
         }
       }
     ],
@@ -148,10 +148,10 @@
             "type": "minecraft:select",
             "property": "minecraft:display_context",
             "cases": [
-              { "when": "gui", "model": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_1_icon" } },
-              { "when": "fixed", "model": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_1_icon" } }
+              { "when": "gui", "model": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_2_icon" } },
+              { "when": "fixed", "model": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_2_icon" } }
             ],
-            "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7" }
+            "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_2" }
           }
         }
       ],

@@ -166,7 +166,7 @@ guns:
     recoil-yaw: 2.0
     headshot-multiplier: 1.0
     incremental-reload: true
-    sound-shoot: ENTITY_FIREWORK_ROCKET_LAUNCH
+    sound-shoot: ENTITY_GHAST_SHOOT
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: CAMPFIRE_COSY_SMOKE
     lore:
