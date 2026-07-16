@@ -242,6 +242,8 @@ public class GunShootListener implements Listener {
             com.example.ultimateguns.physics.ShotgunPolarDispersion.shootShotgun(player, data, muzzleLocation, finalSpread, activeGunDamage);
         } else if (gunType == GunType.RPG7) {
             shootRpgProjectile(player, data, muzzleLocation, finalSpread);
+        } else if (gunType == GunType.GRENADE_LAUNCHER) {
+            shootGrenadeProjectile(player, data, muzzleLocation, finalSpread);
         } else {
             int pellets = Math.max(1, data.getPellets());
             for (int i = 0; i < pellets; i++) {
@@ -469,7 +471,7 @@ public class GunShootListener implements Listener {
 
                 if (result != null) {
                     Location hitLoc = result.getHitPosition().toLocation(player.getWorld());
-                    createRpgExplosion(hitLoc, player, data.getDamage());
+                    createExplosion(hitLoc, player, data.getDamage());
                     this.cancel();
                     return;
                 }
@@ -481,13 +483,13 @@ public class GunShootListener implements Listener {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    private void createRpgExplosion(Location loc, Player player, double damage) {
+    private void createExplosion(Location loc, Player player, double damage) {
         loc.getWorld().spawnParticle(org.bukkit.Particle.EXPLOSION_EMITTER, loc, 1);
         loc.getWorld().playSound(loc, org.bukkit.Sound.ENTITY_GENERIC_EXPLODE, 4.0f, 1.0f);
         
         double radius = 4.0;
         for (org.bukkit.entity.Entity entity : loc.getWorld().getNearbyEntities(loc, radius, radius, radius)) {
-            if (entity instanceof LivingEntity && entity != player) {
+            if (entity instanceof LivingEntity) {
                 LivingEntity target = (LivingEntity) entity;
                 double distance = target.getLocation().distance(loc);
                 double falloffDamage = damage * (1.0 - (distance / radius));
@@ -501,5 +503,56 @@ public class GunShootListener implements Listener {
                 }
             }
         }
+    }
+
+    private void shootGrenadeProjectile(Player player, GunData data, Location muzzleLocation, double spread) {
+        Location eyeLocation = player.getEyeLocation();
+        Vector direction = eyeLocation.getDirection().clone();
+
+        if (spread > 0) {
+            direction.add(new Vector(
+                    (Math.random() - 0.5) * spread * 2.0,
+                    (Math.random() - 0.5) * spread * 2.0,
+                    (Math.random() - 0.5) * spread * 2.0
+            )).normalize();
+        }
+
+        org.bukkit.inventory.ItemStack grenadeAmmo = plugin.getGunItem().createAmmo(data.getAmmoType(), 1);
+        org.bukkit.entity.Item grenadeItem = player.getWorld().dropItem(muzzleLocation, grenadeAmmo);
+        grenadeItem.setVelocity(direction.multiply(data.getProjectileSpeed()));
+        grenadeItem.setPickupDelay(Integer.MAX_VALUE);
+        grenadeItem.setOwner(player.getUniqueId());
+
+        new BukkitRunnable() {
+            int ticks = 0;
+            @Override
+            public void run() {
+                if (grenadeItem.isDead() || ticks++ > 60) {
+                    if (!grenadeItem.isDead()) {
+                        createExplosion(grenadeItem.getLocation(), player, data.getDamage());
+                        grenadeItem.remove();
+                    }
+                    this.cancel();
+                    return;
+                }
+
+                boolean hit = false;
+                for (org.bukkit.entity.Entity e : grenadeItem.getNearbyEntities(0.6, 0.6, 0.6)) {
+                    if (e instanceof LivingEntity) {
+                        if (e.equals(player) && ticks < 5) continue;
+                        hit = true;
+                        break;
+                    }
+                }
+
+                if (hit) {
+                    createExplosion(grenadeItem.getLocation(), player, data.getDamage());
+                    grenadeItem.remove();
+                    this.cancel();
+                } else {
+                    player.getWorld().spawnParticle(org.bukkit.Particle.CAMPFIRE_COSY_SMOKE, grenadeItem.getLocation(), 1, 0, 0, 0, 0);
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
     }
 }

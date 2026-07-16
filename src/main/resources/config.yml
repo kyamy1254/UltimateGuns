@@ -17,7 +17,7 @@ guns:
     range: 60.0
     ammo-type: PISTOL_AMMO
     ammo-per-shot: 1
-    magazine-size: 12
+    magazine-size: 15
     reload-ticks: 40
     spread: 0.05
     penalty-look: 1.2
@@ -45,26 +45,26 @@ guns:
 
   shotgun:
     display-name: "&6ショットガン &7(Shotgun)"
-    damage: 3.0
-    cooldown-ticks: 25
+    damage: 1.5
+    cooldown-ticks: 20
     range: 30.0
     ammo-type: SHOTGUN_AMMO
     ammo-per-shot: 1
     magazine-size: 6
-    reload-ticks: 120
+    reload-ticks: 160
     spread: 0.08
-    penalty-look: 1.5
-    penalty-move: 4.0
-    penalty-sprint: 5.0
-    penalty-jump: 7.0
-    pellets: 12
+    penalty-look: 0.75
+    penalty-move: 2.0
+    penalty-sprint: 2.5
+    penalty-jump: 3.5
+    pellets: 10
     projectile-speed: 2.5
     custom-model-data: 1002
     custom-model-data-empty: 2002
     custom-model-data-reload: 3002
-    recoil-pitch: 4.0
-    recoil-yaw: 1.2
-    headshot-multiplier: 1.2
+    recoil-pitch: 0.0
+    recoil-yaw: 0.0
+    headshot-multiplier: 1.9
     incremental-reload: true
     sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
     sound-reload: ITEM_ARMOR_EQUIP_IRON
@@ -80,32 +80,32 @@ guns:
 
   sniper:
     display-name: "&9スナイパーライフル &7(Sniper)"
-    damage: 18.0
-    cooldown-ticks: 60
-    range: 100.0
+    damage: 10.0
+    cooldown-ticks: 20
+    range: 160.0
     ammo-type: SNIPER_AMMO
     ammo-per-shot: 1
     magazine-size: 5
     reload-ticks: 80
-    spread: 0.01
+    spread: 0.001
     penalty-look: 3.0
     penalty-move: 6.0
-    penalty-sprint: 12.0
-    penalty-jump: 15.0
+    penalty-sprint: 15.0
+    penalty-jump: 20.0
     projectile-speed: 5.0
     custom-model-data: 1003
     custom-model-data-empty: 2003
     custom-model-data-reload: 3003
-    recoil-pitch: 6.0
-    recoil-yaw: 0.8
-    headshot-multiplier: 2.5
+    recoil-pitch: 0.0
+    recoil-yaw: 0.0
+    headshot-multiplier: 2.0
     sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: FLAME
     lore:
       - "&7ダメージ: &c18.0 &8(ヘッドショット x2.5)"
       - "&7連射速度: &4とても遅い"
-      - "&7射程: &e80ブロック"
+      - "&7射程: &e160ブロック"
       - "&7弾薬: &bSniper Ammo"
       - ""
       - "&e右クリック&7で発砲"
@@ -113,14 +113,14 @@ guns:
 
   smg:
     display-name: "&aSMG &7(Sub Machine Gun)"
-    damage: 4.0
+    damage: 3.0
     cooldown-ticks: 1
     range: 50.0
     ammo-type: SMG_AMMO
     ammo-per-shot: 1
     magazine-size: 30
     reload-ticks: 50
-    spread: 0.075
+    spread: 0.04
     penalty-look: 0.8
     penalty-move: 2.0
     penalty-sprint: 4.0
@@ -147,26 +147,26 @@ guns:
   rpg7:
     display-name: "&4RPG-7 &7(Rocket Propelled Grenade)"
     damage: 25.0
-    cooldown-ticks: 80
+    cooldown-ticks: 20
     range: 100.0
     ammo-type: RPG_AMMO
     ammo-per-shot: 1
     magazine-size: 1
-    reload-ticks: 80
-    spread: 0.05
-    penalty-look: 4.0
-    penalty-move: 8.0
-    penalty-sprint: 15.0
-    penalty-jump: 20.0
+    reload-ticks: 40
+    spread: 0
+    penalty-look: 0.1
+    penalty-move: 0.1
+    penalty-sprint: 0.1
+    penalty-jump: 0.1
     projectile-speed: 1.0
     custom-model-data: 1005
     custom-model-data-empty: 2005
     custom-model-data-reload: 3005
-    recoil-pitch: 8.0
+    recoil-pitch: 0.0
     recoil-yaw: 2.0
     headshot-multiplier: 1.0
     incremental-reload: true
-    sound-shoot: ENTITY_GHAST_SHOOT
+    sound-shoot: ENTITY_FIREWORK_ROCKET_LAUNCH
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: CAMPFIRE_COSY_SMOKE
     lore:
@@ -177,6 +177,42 @@ guns:
       - ""
       - "&e右クリック&7で発砲"
       - "&eShift+右クリック&7でリロード"
+
+  grenade_launcher:
+    display-name: "&6グレネードランチャー &7(Grenade Launcher)"
+    damage: 20.0
+    cooldown-ticks: 20
+    range: 50.0
+    ammo-type: GRENADE_AMMO
+    ammo-per-shot: 1
+    magazine-size: 6
+    reload-ticks: 30
+    spread: 0.0
+    penalty-look: 0.1
+    penalty-move: 0.1
+    penalty-sprint: 0.1
+    penalty-jump: 0.1
+    projectile-speed: 1.2
+    custom-model-data: 1006
+    custom-model-data-empty: 2006
+    custom-model-data-reload: 3006
+    recoil-pitch: 2.0
+    recoil-yaw: 1.0
+    headshot-multiplier: 1.0
+    incremental-reload: true
+    sound-shoot: ENTITY_GHAST_SHOOT
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
+    particle-shoot: CAMPFIRE_COSY_SMOKE
+    lore:
+      - "&7ダメージ: &c20.0 (爆発)"
+      - "&7連射速度: &4遅い"
+      - "&7装弾数: &e6発 (単発装填)"
+      - "&7弾薬: &bGrenade Ammo"
+      - "&c※弾は壁で跳ね、モブ直撃または3秒後に起爆"
+      - ""
+      - "&e右クリック&7で発砲"
+      - "&eShift+右クリック&7でリロード"
+
 
 # 弾薬設定
 ammo:
@@ -233,6 +269,12 @@ ammo:
     custom-model-data: 1070
     lore:
       - "&7RPG-7用のロケット弾頭"
+  GRENADE_AMMO:
+    display-name: "&2グレネード弾 &7(Grenade Round)"
+    material: GREEN_DYE
+    custom-model-data: 1080
+    lore:
+      - "&7グレネードランチャー用の榴弾"
 
 # ダメージ設定
 damage:
@@ -247,7 +289,7 @@ effects:
   #   Aimbot/BadPacketsと誤検知される場合があるため、デフォルトで false（無効）にしています。
   enable-camera-recoil: false
   # 視点移動の代わりに、発砲時に少し後ろへ押し戻される物理的な反動（ノックバック）を適用するか
-  enable-knockback-recoil: true
+  enable-knockback-recoil: false
   knockback-recoil-strength: 0.08
   # 発砲時のサウンド音量・ピッチ (軽めでシャープな銃撃音に調整)
   shoot-volume: 0.9

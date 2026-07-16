@@ -17,7 +17,9 @@ public enum AmmoType {
     /** .50 BMG弾丸 (スナイパー補充用) */
     BULLET_50BMG("BULLET_50BMG"),
     /** RPG用弾薬 */
-    RPG_AMMO("RPG_AMMO");
+    RPG_AMMO("RPG_AMMO"),
+    /** グレネードランチャー用弾薬 */
+    GRENADE_AMMO("GRENADE_AMMO");
 
     /** config.yml のキー名 */
     private final String configKey;

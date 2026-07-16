@@ -91,6 +91,19 @@
         }
       },
       {
+        "threshold": 1006,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" }
+        }
+      },
+      {
         "threshold": 2001,
         "model": {
           "type": "minecraft:select",
@@ -156,6 +169,19 @@
         }
       },
       {
+        "threshold": 2006,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" }
+        }
+      },
+      {
         "threshold": 3001,
         "model": {
           "type": "minecraft:select",
@@ -218,6 +244,19 @@
             { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_2_icon" } }
           ],
           "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/rpg7_2" }
+        }
+      },
+      {
+        "threshold": 3006,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" }
         }
       }
     ]

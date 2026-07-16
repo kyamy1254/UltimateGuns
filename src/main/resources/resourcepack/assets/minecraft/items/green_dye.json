@@ -5,17 +5,10 @@
     "index": 0,
     "cases": [
       {
-        "when": "1040",
+        "when": "1080",
         "model": {
           "type": "minecraft:model",
-          "model": "ultimateguns:item/smg_mag_full"
-        }
-      },
-      {
-        "when": "1041",
-        "model": {
-          "type": "minecraft:model",
-          "model": "ultimateguns:item/smg_mag_empty"
+          "model": "ultimateguns:item/grenade_ammo"
         }
       }
     ],
@@ -25,17 +18,10 @@
       "index": 0,
       "entries": [
         {
-          "threshold": 1040.0,
+          "threshold": 1080.0,
           "model": {
             "type": "minecraft:model",
-            "model": "ultimateguns:item/smg_mag_full"
-          }
-        },
-        {
-          "threshold": 1041.0,
-          "model": {
-            "type": "minecraft:model",
-            "model": "ultimateguns:item/smg_mag_empty"
+            "model": "ultimateguns:item/grenade_ammo"
           }
         }
       ],

@@ -13,7 +13,9 @@ public enum GunType {
     /** サブマシンガン - 高連射型 */
     SMG("smg", 0.075, 0.0075, 0.5),
     /** RPG-7 - 爆発型 */
-    RPG7("rpg7", 0.1, 0.01, 3.0);
+    RPG7("rpg7", 0.1, 0.01, 3.0),
+    /** グレネードランチャー - 跳弾・爆発型 */
+    GRENADE_LAUNCHER("grenade_launcher", 0.1, 0.01, 2.5);
 
     /** config.yml のキー名 */
     private final String configKey;
