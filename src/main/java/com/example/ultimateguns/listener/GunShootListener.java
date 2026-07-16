@@ -517,9 +517,9 @@ public class GunShootListener implements Listener {
             )).normalize();
         }
 
-        org.bukkit.inventory.ItemStack grenadeAmmo = plugin.getGunItem().createAmmo(data.getAmmoType(), 1);
-        org.bukkit.entity.Item grenadeItem = player.getWorld().dropItem(muzzleLocation, grenadeAmmo);
-        grenadeItem.setVelocity(direction.multiply(data.getProjectileSpeed()));
+        org.bukkit.inventory.ItemStack grenadeBlock = new org.bukkit.inventory.ItemStack(org.bukkit.Material.BLACK_CONCRETE);
+        org.bukkit.entity.Item grenadeItem = player.getWorld().dropItem(muzzleLocation, grenadeBlock);
+        grenadeItem.setVelocity(direction.multiply(data.getProjectileSpeed() * 2.0));
         grenadeItem.setPickupDelay(Integer.MAX_VALUE);
         grenadeItem.setOwner(player.getUniqueId());
 
