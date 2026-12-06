@@ -3,7 +3,9 @@ package com.example.ultimateguns.manager;
 import com.example.ultimateguns.UltimateGuns;
 import com.example.ultimateguns.gun.GunType;
 import com.example.ultimateguns.util.MessageUtil;
+import com.example.ultimateguns.util.ParticleUtil;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -79,12 +81,12 @@ public class ReloadManager {
 
         MessageUtil.sendActionBar(player, "&e⚡ リロード中... &7[" + String.format("%.1f", data.getReloadTicks() / 20.0) + "秒]");
 
-        try {
-            org.bukkit.Sound reloadSound = org.bukkit.Sound.valueOf(data.getSoundReload());
+        Sound reloadSound = ParticleUtil.resolveSound(data.getSoundReload());
+        if (reloadSound != null) {
             double volume = plugin.getConfig().getDouble("effects.shoot-volume", 1.0);
             double pitch = plugin.getConfig().getDouble("effects.shoot-pitch", 1.0);
             player.playSound(player.getLocation(), reloadSound, (float) volume, (float) pitch * 0.8f);
-        } catch (IllegalArgumentException ignored) {}
+        }
 
         // ホットバーにクールダウンのグレーオーバーレイを表示してリロード感を出す
         player.setCooldown(handItem.getType(), data.getReloadTicks());
@@ -203,11 +205,11 @@ public class ReloadManager {
 
         MessageUtil.sendActionBar(p, "&a✔ リロード完了！ &7[&f " + newCount + " &8/ &7" + data.gunData.getMagazineSize() + " &7]");
 
-        try {
-            String completeSoundName = plugin.getConfig().getString("effects.reload-complete-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
-            org.bukkit.Sound completeSound = org.bukkit.Sound.valueOf(completeSoundName);
+        String completeSoundName = plugin.getConfig().getString("effects.reload-complete-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
+        Sound completeSound = ParticleUtil.resolveSound(completeSoundName);
+        if (completeSound != null) {
             p.playSound(p.getLocation(), completeSound, 1.0f, 1.0f);
-        } catch (IllegalArgumentException ignored) {}
+        }
     }
 
     private void completeReload(UUID uuid, GunType gunType) {
@@ -230,7 +232,7 @@ public class ReloadManager {
             // 新しいマガジンを銃に装填
             plugin.getGunItem().setAmmoCount(data.item, magAmmo);
 
-            // 旧マガジンの返却処理
+            // 旧マガジンの返却処理（インベントリ満杯時は足元にドロップ）
             ItemStack returnMag = plugin.getGunItem().createAmmo(data.gunData.getAmmoType(), 1);
             if (currentCount > 0) {
                 // タクティカルリロード（残弾を記録したマガジンを返却）
@@ -239,7 +241,7 @@ public class ReloadManager {
                 // エマージェンシーリロード（空のマガジンを返却）
                 plugin.getGunItem().setMagazineAmmo(returnMag, 0);
             }
-            p.getInventory().addItem(returnMag);
+            AmmoManager.giveOrDrop(p, returnMag);
 
             MessageUtil.sendActionBar(p, "&a✔ リロード完了！ &7[&f " + magAmmo + " &8/ &7" + data.gunData.getMagazineSize() + " &7]");
         } else {
@@ -249,11 +251,11 @@ public class ReloadManager {
             MessageUtil.sendActionBar(p, "&a✔ リロード完了！ &7[&f " + newAmmo + " &8/ &7" + data.gunData.getMagazineSize() + " &7]");
         }
 
-        try {
-            String completeSoundName = plugin.getConfig().getString("effects.reload-complete-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
-            org.bukkit.Sound completeSound = org.bukkit.Sound.valueOf(completeSoundName);
+        String completeSoundName = plugin.getConfig().getString("effects.reload-complete-sound", "ENTITY_EXPERIENCE_ORB_PICKUP");
+        Sound completeSound = ParticleUtil.resolveSound(completeSoundName);
+        if (completeSound != null) {
             p.playSound(p.getLocation(), completeSound, 1.0f, 1.0f);
-        } catch (IllegalArgumentException ignored) {}
+        }
     }
 
     public void cancelReload(UUID uuid, GunType gunType) {
@@ -263,8 +265,11 @@ public class ReloadManager {
         if (map.isEmpty()) reloadingPlayers.remove(uuid);
         if (data != null && data.task != null) {
             data.task.cancel();
-            // アイテム名とテクスチャを元の状態（通常/玉切れ）に復元
+            // アイテム名とテクスチャを元の状態（通常/玉切れ）に復元し、ホットバーのクールダウン表示も解除
             plugin.getGunItem().setReloadingState(data.item, false);
+            if (data.player != null && data.player.isOnline()) {
+                data.player.setCooldown(Material.CROSSBOW, 0);
+            }
         }
     }
 
@@ -274,6 +279,9 @@ public class ReloadManager {
             for (ReloadData data : map.values()) {
                 if (data.task != null) data.task.cancel();
                 plugin.getGunItem().setReloadingState(data.item, false);
+                if (data.player != null && data.player.isOnline()) {
+                    data.player.setCooldown(Material.CROSSBOW, 0);
+                }
             }
         }
     }
@@ -283,6 +291,9 @@ public class ReloadManager {
             for (ReloadData data : map.values()) {
                 if (data.task != null) data.task.cancel();
                 plugin.getGunItem().setReloadingState(data.item, false);
+                if (data.player != null && data.player.isOnline()) {
+                    data.player.setCooldown(Material.CROSSBOW, 0);
+                }
             }
         }
         reloadingPlayers.clear();

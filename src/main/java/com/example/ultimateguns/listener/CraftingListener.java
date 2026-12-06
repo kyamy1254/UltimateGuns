@@ -7,7 +7,10 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.enchantment.PrepareItemEnchantEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.event.inventory.PrepareGrindstoneEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
@@ -38,6 +41,11 @@ public class CraftingListener implements Listener {
         for (int i = 0; i < matrix.length; i++) {
             ItemStack item = matrix[i];
             if (item != null && item.getType() != Material.AIR && item.getAmount() > 0) {
+                if (plugin.getGunItem().isGun(item)) {
+                    // 銃本体のバニラ修理合成によるメタデータ消失を防止
+                    inv.setResult(new ItemStack(Material.AIR));
+                    return;
+                }
                 if (plugin.getGunItem().isAmmo(item)) {
                     hasAmmoOrMag = true;
                     if (plugin.getGunItem().isMagazine(item)) {
@@ -114,6 +122,10 @@ public class CraftingListener implements Listener {
             ItemStack item = matrix[i];
             if (item != null && item.getType() != Material.AIR && item.getAmount() > 0) {
                 nonAirCount++;
+                if (plugin.getGunItem().isGun(item)) {
+                    event.setCancelled(true);
+                    return;
+                }
                 if (plugin.getGunItem().isAmmo(item)) {
                     hasAmmoOrMag = true;
                     if (plugin.getGunItem().isMagazine(item)) {
@@ -255,6 +267,35 @@ public class CraftingListener implements Listener {
 
     private void consumeOneItemFromSlot(CraftingInventory inv, int matrixIndex) {
         consumeItemsFromSlot(inv, matrixIndex, 1);
+    }
+
+    @EventHandler
+    public void onPrepareAnvil(PrepareAnvilEvent event) {
+        ItemStack first = event.getInventory().getFirstItem();
+        ItemStack second = event.getInventory().getSecondItem();
+        if (isPluginItem(first) || isPluginItem(second)) {
+            event.setResult(null);
+        }
+    }
+
+    @EventHandler
+    public void onPrepareGrindstone(PrepareGrindstoneEvent event) {
+        ItemStack upper = event.getInventory().getUpperItem();
+        ItemStack lower = event.getInventory().getLowerItem();
+        if (isPluginItem(upper) || isPluginItem(lower)) {
+            event.setResult(null);
+        }
+    }
+
+    @EventHandler
+    public void onPrepareEnchant(PrepareItemEnchantEvent event) {
+        if (isPluginItem(event.getItem())) {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean isPluginItem(ItemStack item) {
+        return item != null && (plugin.getGunItem().isGun(item) || plugin.getGunItem().isAmmo(item));
     }
 
     private void consumeItemsFromSlot(CraftingInventory inv, int matrixIndex, int count) {

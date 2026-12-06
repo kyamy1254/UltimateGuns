@@ -43,6 +43,7 @@ public class RecipeManager {
         try {
             ItemStack emptyPistol = plugin.getGunItem().createAmmo(AmmoType.PISTOL_AMMO, 3);
             plugin.getGunItem().setMagazineAmmo(emptyPistol, 0);
+            emptyPistol.setAmount(3);
             ShapedRecipe pistolRecipe = new ShapedRecipe(keyPistolEmpty, emptyPistol);
             pistolRecipe.shape("N", "I", "I");
             pistolRecipe.setIngredient('N', Material.IRON_NUGGET);
@@ -56,6 +57,7 @@ public class RecipeManager {
         try {
             ItemStack emptySmg = plugin.getGunItem().createAmmo(AmmoType.SMG_AMMO, 3);
             plugin.getGunItem().setMagazineAmmo(emptySmg, 0);
+            emptySmg.setAmount(3);
             ShapedRecipe smgRecipe = new ShapedRecipe(keySmgEmpty, emptySmg);
             smgRecipe.shape("NN", "II", "II");
             smgRecipe.setIngredient('N', Material.IRON_NUGGET);
@@ -69,6 +71,7 @@ public class RecipeManager {
         try {
             ItemStack emptySniper = plugin.getGunItem().createAmmo(AmmoType.SNIPER_AMMO, 2);
             plugin.getGunItem().setMagazineAmmo(emptySniper, 0);
+            emptySniper.setAmount(2);
             ShapedRecipe sniperRecipe = new ShapedRecipe(keySniperEmpty, emptySniper);
             sniperRecipe.shape("I I", "I I", "NIN");
             sniperRecipe.setIngredient('I', Material.IRON_INGOT);

@@ -1,8 +1,8 @@
 name: UltimateGuns
 version: 1.0.0
 main: com.example.ultimateguns.UltimateGuns
-api-version: '1.21'
-description: Minecraft 1.21.11 向け本格銃プラグイン
+api-version: '26.2'
+description: Minecraft 26.2 向け本格銃プラグイン
 authors: [UltimateGuns]
 website: ''
 

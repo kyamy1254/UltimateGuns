@@ -35,9 +35,9 @@ guns:
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: FLAME
     lore:
-      - "&7ダメージ: &c6.0 &8(ヘッドショット x1.8)"
+      - "&7ダメージ: &c{damage} &8(ヘッドショット x{headshot})"
       - "&7連射速度: &a速い"
-      - "&7射程: &e30ブロック"
+      - "&7射程: &e{range}ブロック"
       - "&7弾薬: &bPistol Ammo"
       - ""
       - "&e右クリック&7で発砲"
@@ -70,9 +70,9 @@ guns:
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: FLAME
     lore:
-      - "&7ダメージ: &c4.0 x 6発 &8(ヘッドショット x1.2)"
+      - "&7ダメージ: &c{damage} x {pellets}発 &8(ヘッドショット x{headshot})"
       - "&7連射速度: &c遅い"
-      - "&7射程: &e15ブロック"
+      - "&7射程: &e{range}ブロック"
       - "&7弾薬: &bShotgun Ammo"
       - ""
       - "&e右クリック&7で発砲"
@@ -103,9 +103,9 @@ guns:
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: FLAME
     lore:
-      - "&7ダメージ: &c18.0 &8(ヘッドショット x2.5)"
+      - "&7ダメージ: &c{damage} &8(ヘッドショット x{headshot})"
       - "&7連射速度: &4とても遅い"
-      - "&7射程: &e160ブロック"
+      - "&7射程: &e{range}ブロック"
       - "&7弾薬: &bSniper Ammo"
       - ""
       - "&e右クリック&7で発砲"
@@ -136,9 +136,9 @@ guns:
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: FLAME
     lore:
-      - "&7ダメージ: &c4.0 &8(ヘッドショット x1.5)"
+      - "&7ダメージ: &c{damage} &8(ヘッドショット x{headshot})"
       - "&7連射速度: &a超速い"
-      - "&7射程: &e25ブロック"
+      - "&7射程: &e{range}ブロック"
       - "&7弾薬: &bSMG Ammo"
       - ""
       - "&e右クリック&7で発砲"
@@ -170,9 +170,9 @@ guns:
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: CAMPFIRE_COSY_SMOKE
     lore:
-      - "&7ダメージ: &c25.0 (爆発)"
+      - "&7ダメージ: &c{damage} (爆発)"
       - "&7連射速度: &4単発"
-      - "&7射程: &e長距離"
+      - "&7射程: &e{range}ブロック"
       - "&7弾薬: &bRPG Ammo"
       - ""
       - "&e右クリック&7で発砲"
@@ -204,9 +204,9 @@ guns:
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: CAMPFIRE_COSY_SMOKE
     lore:
-      - "&7ダメージ: &c20.0 (爆発)"
+      - "&7ダメージ: &c{damage} (爆発)"
       - "&7連射速度: &4遅い"
-      - "&7装弾数: &e6発 (単発装填)"
+      - "&7装弾数: &e{magazine}発 (単発装填)"
       - "&7弾薬: &bGrenade Ammo"
       - "&c※弾は壁で跳ね、モブ直撃または3秒後に起爆"
       - ""

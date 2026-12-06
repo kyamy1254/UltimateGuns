@@ -1,13 +1,20 @@
 package com.example.ultimateguns.util;
 
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
+import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
+import java.lang.reflect.Field;
+import java.util.Locale;
+import java.util.Map;
 import java.util.logging.Logger;
 
 /**
@@ -15,10 +22,122 @@ import java.util.logging.Logger;
  */
 public final class ParticleUtil {
 
+    /** 旧パーティクル名の互換マッピング */
+    private static final Map<String, String> LEGACY_PARTICLE_MAP = Map.of(
+            "SMOKE_LARGE", "LARGE_SMOKE",
+            "SMOKE_NORMAL", "SMOKE",
+            "EXPLOSION_LARGE", "EXPLOSION",
+            "EXPLOSION_HUGE", "EXPLOSION_EMITTER",
+            "REDSTONE", "DUST",
+            "VILLAGER_HAPPY", "HAPPY_VILLAGER",
+            "VILLAGER_ANGRY", "ANGRY_VILLAGER"
+    );
+
     private ParticleUtil() {}
 
     /**
-     * 発砲エフェクト（サウンド等）を再生する
+     * サウンド名文字列をレジストリ用のキー文字列（例: "minecraft:entity.firework_rocket.blast"）へ正規化する
+     * @param soundName 設定値等のサウンド名
+     * @return 正規化されたキー文字列、無効な場合はnull
+     */
+    public static String normalizeSoundKey(String soundName) {
+        if (soundName == null || soundName.isBlank()) {
+            return null;
+        }
+        String trimmed = soundName.trim().toLowerCase(Locale.ROOT);
+        if (trimmed.contains(":")) {
+            return trimmed;
+        }
+        if (trimmed.contains(".")) {
+            return "minecraft:" + trimmed;
+        }
+        return "minecraft:" + trimmed.replace('_', '.');
+    }
+
+    /**
+     * パーティクル名文字列を現行のパーティクル名へ正規化する
+     * @param particleName 設定値等のパーティクル名
+     * @return 正規化されたパーティクル名、無効な場合はnull
+     */
+    public static String normalizeParticleName(String particleName) {
+        if (particleName == null || particleName.isBlank()) {
+            return null;
+        }
+        String upper = particleName.trim().toUpperCase(Locale.ROOT);
+        if (upper.startsWith("MINECRAFT:")) {
+            upper = upper.substring("MINECRAFT:".length());
+        }
+        upper = upper.replace('.', '_');
+        return LEGACY_PARTICLE_MAP.getOrDefault(upper, upper);
+    }
+
+    /**
+     * 設定文字列からPaper 26.2のSoundインスタンスを安全に解決する
+     * Enum風定数名（ENTITY_FIREWORK_ROCKET_BLAST）とNamespacedKey風（entity.firework_rocket.blast）の両方に対応
+     * @param soundName サウンド名
+     * @return 解決されたSound、見つからない場合はnull
+     */
+    public static Sound resolveSound(String soundName) {
+        if (soundName == null || soundName.isBlank()) {
+            return null;
+        }
+        String trimmed = soundName.trim();
+
+        // 1. NamespacedKey形式（"." や ":" を含む）ならレジストリ検索
+        if (trimmed.contains(".") || trimmed.contains(":")) {
+            String normalized = normalizeSoundKey(trimmed);
+            NamespacedKey key = normalized != null ? NamespacedKey.fromString(normalized) : null;
+            if (key != null) {
+                Registry<Sound> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.SOUND_EVENT);
+                Sound fromRegistry = registry.get(key);
+                if (fromRegistry != null) {
+                    return fromRegistry;
+                }
+            }
+        }
+
+        // 2. Soundインターフェース上の定数フィールドから解決（Sound.valueOf削除予定警告を回避）
+        String upper = trimmed.toUpperCase(Locale.ROOT);
+        try {
+            Field field = Sound.class.getField(upper);
+            Object val = field.get(null);
+            if (val instanceof Sound sound) {
+                return sound;
+            }
+        } catch (NoSuchFieldException | IllegalAccessException ignored) {
+        }
+
+        // 3. フォールバックとしてドット変換したNamespacedKeyでレジストリ検索
+        String fallbackKey = normalizeSoundKey(trimmed);
+        if (fallbackKey != null) {
+            NamespacedKey key = NamespacedKey.fromString(fallbackKey);
+            if (key != null) {
+                return RegistryAccess.registryAccess().getRegistry(RegistryKey.SOUND_EVENT).get(key);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 設定文字列からParticleを安全に解決する
+     * @param particleName パーティクル名
+     * @return 解決されたParticle、見つからない場合はnull
+     */
+    public static Particle resolveParticle(String particleName) {
+        String normalized = normalizeParticleName(particleName);
+        if (normalized == null) {
+            return null;
+        }
+        try {
+            return Particle.valueOf(normalized);
+        } catch (IllegalArgumentException ignored) {
+        }
+        NamespacedKey key = NamespacedKey.minecraft(normalized.toLowerCase(Locale.ROOT));
+        return RegistryAccess.registryAccess().getRegistry(RegistryKey.PARTICLE_TYPE).get(key);
+    }
+
+    /**
+     * 発砲エフェクト（サウンド・設定パーティクル）を再生する
      */
     public static void playShootEffect(
             Player player, String soundName, String particleName,
@@ -28,11 +147,25 @@ public final class ParticleUtil {
         World world = player.getWorld();
 
         // サウンド再生
-        try {
-            Sound sound = Sound.valueOf(soundName);
+        Sound sound = resolveSound(soundName);
+        if (sound != null) {
             world.playSound(loc, sound, volume, pitch);
-        } catch (IllegalArgumentException e) {
+        } else if (logger != null) {
             logger.warning("不明なサウンド: " + soundName);
+        }
+
+        // 設定された発砲パーティクルを銃口位置に再生（FLAMEはplayMuzzleFlash側で描画するため重複を避ける）
+        Particle particle = resolveParticle(particleName);
+        if (particle != null && particle != Particle.FLAME) {
+            Location muzzle = getRightHandMuzzleLocation(player);
+            if (particle == Particle.DUST) {
+                world.spawnParticle(particle, muzzle, 3, 0.05, 0.05, 0.05, 0.01,
+                        new Particle.DustOptions(Color.GRAY, 1.0f));
+            } else {
+                world.spawnParticle(particle, muzzle, 3, 0.05, 0.05, 0.05, 0.01);
+            }
+        } else if (particle == null && particleName != null && !particleName.isBlank() && logger != null) {
+            logger.warning("不明なパーティクル: " + particleName);
         }
     }
 
@@ -63,7 +196,7 @@ public final class ParticleUtil {
     }
 
     /**
-     * 右手手元の銃口位置でマズルフラッシュ（炎・煙）を表示する
+     * 右手手元の銃口位置でマズルフラッシュ（炎）を表示する
      */
     public static void playMuzzleFlash(Location muzzleLocation, Logger logger) {
         World world = muzzleLocation.getWorld();

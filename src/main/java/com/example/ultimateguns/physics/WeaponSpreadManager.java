@@ -3,6 +3,7 @@ package com.example.ultimateguns.physics;
 import com.example.ultimateguns.UltimateGuns;
 import com.example.ultimateguns.gun.GunData;
 import com.example.ultimateguns.gun.GunType;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -25,10 +26,18 @@ public class WeaponSpreadManager implements Listener {
      */
     public static final double PENALTY_SCALE = 0.01;
 
+    /** 移動継続とみなす猶予時間 (ms) */
+    private static final long MOVE_WINDOW_MS = 150L;
+
     /**
      * プレイヤーごとの直近の視点回転量（Yaw/Pitchの合成差分）を記録するマップ
      */
     private final Map<UUID, Double> lookSpeedDeltaMap = new ConcurrentHashMap<>();
+
+    /**
+     * プレイヤーごとの最終水平移動時刻 (ms) を記録するマップ
+     */
+    private final Map<UUID, Long> lastMoveTimeMap = new ConcurrentHashMap<>();
 
     private final UltimateGuns plugin;
 
@@ -38,14 +47,24 @@ public class WeaponSpreadManager implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMove(PlayerMoveEvent event) {
+        UUID uuid = event.getPlayer().getUniqueId();
+        Location from = event.getFrom();
+        Location to = event.getTo();
+
+        // 水平移動距離を計測し、歩行・移動判定用に最終移動時刻を記録する
+        double horizDist = Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());
+        if (horizDist > 0.005) {
+            lastMoveTimeMap.put(uuid, System.currentTimeMillis());
+        }
+
         // Yaw または Pitch が変更されたかチェック
-        float fromYaw = event.getFrom().getYaw();
-        float fromPitch = event.getFrom().getPitch();
-        float toYaw = event.getTo().getYaw();
-        float toPitch = event.getTo().getPitch();
+        float fromYaw = from.getYaw();
+        float fromPitch = from.getPitch();
+        float toYaw = to.getYaw();
+        float toPitch = to.getPitch();
 
         if (fromYaw == toYaw && fromPitch == toPitch) {
-            lookSpeedDeltaMap.put(event.getPlayer().getUniqueId(), 0.0);
+            lookSpeedDeltaMap.put(uuid, 0.0);
             return;
         }
 
@@ -58,13 +77,26 @@ public class WeaponSpreadManager implements Listener {
 
         // 合成視点移動速度（度/tick）
         double delta = Math.sqrt(dYaw * dYaw + dPitch * dPitch);
-        lookSpeedDeltaMap.put(event.getPlayer().getUniqueId(), delta);
+        lookSpeedDeltaMap.put(uuid, delta);
     }
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         // メモリリーク防止：切断時に必ずUUIDを削除する
-        lookSpeedDeltaMap.remove(event.getPlayer().getUniqueId());
+        UUID uuid = event.getPlayer().getUniqueId();
+        lookSpeedDeltaMap.remove(uuid);
+        lastMoveTimeMap.remove(uuid);
+    }
+
+    /**
+     * 直近150ms以内にプレイヤーが水平方向に移動したかどうかを判定する
+     * （サーバー側のgetVelocity()が通常歩行時に0になる仕様を回避するため座標差分で判定）
+     * @param player プレイヤー
+     * @return 水平移動中であればtrue
+     */
+    public boolean isMovingHorizontally(Player player) {
+        Long lastMove = lastMoveTimeMap.get(player.getUniqueId());
+        return lastMove != null && (System.currentTimeMillis() - lastMove) <= MOVE_WINDOW_MS;
     }
 
     /**
@@ -84,8 +116,7 @@ public class WeaponSpreadManager implements Listener {
 
         // 2. 移動・ダッシュペナルティ (Movement/Sprint Penalty)
         boolean isSprinting = player.isSprinting();
-        double horizontalSpeedSq = player.getVelocity().clone().setY(0).lengthSquared();
-        boolean isMoving = horizontalSpeedSq > 0.0001;
+        boolean isMoving = isMovingHorizontally(player);
 
         if (!isAds) {
             if (isSprinting) {

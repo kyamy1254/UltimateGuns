@@ -1,9 +1,9 @@
 {
   "pack": {
-    "pack_format": 84,
+    "pack_format": 88,
     "min_format": [22, 0],
     "max_format": [99, 99],
     "supported_formats": [22, 99],
-    "description": "UltimateGuns Resource Pack (1.20 - 26.1.2+ Compatible)"
+    "description": "UltimateGuns Resource Pack (Minecraft 26.2 Compatible)"
   }
 }

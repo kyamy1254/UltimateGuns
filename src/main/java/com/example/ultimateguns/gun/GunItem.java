@@ -3,17 +3,20 @@ package com.example.ultimateguns.gun;
 import com.example.ultimateguns.UltimateGuns;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.CrossbowMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 銃・弾薬アイテムの生成ユーティリティクラス
+ * 銃・弾薬アイテムの生成およびメタデータ操作ユーティリティクラス
  */
 public class GunItem {
 
@@ -29,9 +32,55 @@ public class GunItem {
     public static final String MAG_MAX_AMMO_KEY = "mag_max_ammo";
 
     private final UltimateGuns plugin;
+    private final NamespacedKey gunTypeKey;
+    private final NamespacedKey ammoCountKey;
+    private final NamespacedKey ammoTypeKey;
+    private final NamespacedKey magAmmoKey;
+    private final NamespacedKey magMaxAmmoKey;
 
     public GunItem(UltimateGuns plugin) {
         this.plugin = plugin;
+        this.gunTypeKey = new NamespacedKey(plugin, GUN_TYPE_KEY);
+        this.ammoCountKey = new NamespacedKey(plugin, AMMO_COUNT_KEY);
+        this.ammoTypeKey = new NamespacedKey(plugin, AMMO_TYPE_KEY);
+        this.magAmmoKey = new NamespacedKey(plugin, MAG_AMMO_KEY);
+        this.magMaxAmmoKey = new NamespacedKey(plugin, MAG_MAX_AMMO_KEY);
+    }
+
+    /**
+     * CustomModelDataComponentに数値（floats）と文字列（strings）の両方を設定する
+     * crossbow.json等のrange_dispatchと染料系selectの両方に互換性を持たせる
+     * @param meta 対象ItemMeta
+     * @param cmd カスタムモデルデータ値
+     */
+    public void applyCustomModelData(ItemMeta meta, int cmd) {
+        if (meta == null || cmd <= 0) return;
+        CustomModelDataComponent comp = meta.getCustomModelDataComponent();
+        comp.setFloats(List.of((float) cmd));
+        comp.setStrings(List.of(String.valueOf(cmd)));
+        meta.setCustomModelDataComponent(comp);
+    }
+
+    /**
+     * ItemMetaから設定済みのカスタムモデルデータ整数値を取得する
+     * @param meta 対象ItemMeta
+     * @return 設定値、未設定時は0
+     */
+    public int getCustomModelDataValue(ItemMeta meta) {
+        if (meta == null || !meta.hasCustomModelDataComponent()) return 0;
+        CustomModelDataComponent comp = meta.getCustomModelDataComponent();
+        List<Float> floats = comp.getFloats();
+        if (!floats.isEmpty()) {
+            return Math.round(floats.get(0));
+        }
+        List<String> strings = comp.getStrings();
+        if (!strings.isEmpty()) {
+            try {
+                return Integer.parseInt(strings.get(0));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return 0;
     }
 
     /**
@@ -45,30 +94,31 @@ public class GunItem {
             throw new IllegalArgumentException("不明な銃種: " + type);
         }
 
-        // 銃種ごとのマテリアル設定
         Material material = getMaterialForGun(type);
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
+        // 銃本体はスタック不可にする
+        meta.setMaxStackSize(1);
+
         // クロスボウの場合は常にチャージ状態（両手持ちエイムモーション）にする
-        if (meta instanceof org.bukkit.inventory.meta.CrossbowMeta crossbowMeta) {
+        if (meta instanceof CrossbowMeta crossbowMeta) {
             crossbowMeta.addChargedProjectile(new ItemStack(Material.ARROW));
         }
 
         // 表示名の設定（アイテム名に初期弾数を表示）
         meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + data.getMagazineSize() + " &8/ &7" + data.getMagazineSize() + "&8]"));
 
-        // CustomModelData の設定 (リソースパック対応)
-        if (data.getCustomModelData() > 0) {
-            meta.setCustomModelData(data.getCustomModelData());
-        }
+        // CustomModelDataComponent の設定
+        applyCustomModelData(meta, data.getCustomModelData());
 
-        // Loreの設定（config から）
+        // Loreの設定（config から読み込み、プレースホルダーを展開）
         List<String> loreStrings = plugin.getConfig().getStringList("guns." + type.getConfigKey() + ".lore");
         List<Component> lore = new ArrayList<>();
         for (String line : loreStrings) {
-            lore.add(toLegacyComponent(line));
+            String formatted = applyGunPlaceholders(line, data);
+            lore.add(toLegacyComponent(formatted));
         }
 
         // 弾数情報を末尾に追加
@@ -77,8 +127,6 @@ public class GunItem {
         meta.lore(lore);
 
         // PersistentDataContainer に銃種・弾数を保存
-        NamespacedKey gunTypeKey = new NamespacedKey(plugin, GUN_TYPE_KEY);
-        NamespacedKey ammoCountKey = new NamespacedKey(plugin, AMMO_COUNT_KEY);
         meta.getPersistentDataContainer().set(gunTypeKey, PersistentDataType.STRING, type.getConfigKey());
         meta.getPersistentDataContainer().set(ammoCountKey, PersistentDataType.INTEGER, data.getMagazineSize());
 
@@ -87,7 +135,7 @@ public class GunItem {
     }
 
     /**
-     * 指定したAmmoTypeの弾薬アイテムを生成する
+     * 指定したAmmoTypeの弾薬・マガジンアイテムを生成する
      * @param ammoType 弾薬種
      * @param amount 数量
      * @return 弾薬アイテム
@@ -106,7 +154,8 @@ public class GunItem {
             material = Material.IRON_NUGGET;
         }
 
-        ItemStack item = new ItemStack(material, Math.max(1, Math.min(amount, 64)));
+        int safeAmount = Math.max(1, Math.min(amount, 64));
+        ItemStack item = new ItemStack(material, safeAmount);
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
@@ -119,20 +168,17 @@ public class GunItem {
         meta.lore(lore);
 
         // PDCに弾薬種を保存
-        NamespacedKey ammoTypeKey = new NamespacedKey(plugin, AMMO_TYPE_KEY);
         meta.getPersistentDataContainer().set(ammoTypeKey, PersistentDataType.STRING, ammoType.getConfigKey());
 
         int cmd = plugin.getConfig().getInt(configKey + ".custom-model-data", 0);
-        if (cmd > 0) {
-            meta.setCustomModelData(cmd);
-        }
+        applyCustomModelData(meta, cmd);
 
         int magazineSize = plugin.getConfig().getInt(configKey + ".magazine-size", 0);
         if (magazineSize > 0) {
-            NamespacedKey magAmmoKey = new NamespacedKey(plugin, MAG_AMMO_KEY);
-            NamespacedKey magMaxAmmoKey = new NamespacedKey(plugin, MAG_MAX_AMMO_KEY);
             meta.getPersistentDataContainer().set(magAmmoKey, PersistentDataType.INTEGER, magazineSize);
             meta.getPersistentDataContainer().set(magMaxAmmoKey, PersistentDataType.INTEGER, magazineSize);
+            // 弾込め済みマガジンはスタック不可（1個制限）
+            meta.setMaxStackSize(1);
 
             meta.displayName(toLegacyComponent(displayName + " &8[&e" + magazineSize + " &8/ &7" + magazineSize + "&8]"));
             lore.add(toLegacyComponent(""));
@@ -141,29 +187,32 @@ public class GunItem {
         }
 
         item.setItemMeta(meta);
+        if (magazineSize > 0 && safeAmount > 1) {
+            item.setAmount(1);
+        }
         return item;
     }
 
     public boolean isMagazine(ItemStack item) {
         if (!isAmmo(item)) return false;
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey key = new NamespacedKey(plugin, MAG_AMMO_KEY);
-        return meta.getPersistentDataContainer().has(key, PersistentDataType.INTEGER);
+        if (meta == null) return false;
+        return meta.getPersistentDataContainer().has(magAmmoKey, PersistentDataType.INTEGER);
     }
 
     public int getMagazineAmmo(ItemStack item) {
         if (!isMagazine(item)) return 0;
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey key = new NamespacedKey(plugin, MAG_AMMO_KEY);
-        Integer count = meta.getPersistentDataContainer().get(key, PersistentDataType.INTEGER);
+        if (meta == null) return 0;
+        Integer count = meta.getPersistentDataContainer().get(magAmmoKey, PersistentDataType.INTEGER);
         return count != null ? count : 0;
     }
 
     public int getMagazineMaxAmmo(ItemStack item) {
         if (!isMagazine(item)) return 0;
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey key = new NamespacedKey(plugin, MAG_MAX_AMMO_KEY);
-        Integer max = meta.getPersistentDataContainer().get(key, PersistentDataType.INTEGER);
+        if (meta == null) return 0;
+        Integer max = meta.getPersistentDataContainer().get(magMaxAmmoKey, PersistentDataType.INTEGER);
         return max != null ? max : 0;
     }
 
@@ -179,29 +228,29 @@ public class GunItem {
         int max = getMagazineMaxAmmo(item);
         count = Math.max(0, Math.min(count, max));
 
-        NamespacedKey key = new NamespacedKey(plugin, MAG_AMMO_KEY);
-        meta.getPersistentDataContainer().set(key, PersistentDataType.INTEGER, count);
+        meta.getPersistentDataContainer().set(magAmmoKey, PersistentDataType.INTEGER, count);
+        // 残弾ありならスタック不可(1)、空マガジンならスタック可(64)
+        meta.setMaxStackSize(count > 0 ? 1 : 64);
 
         String displayName = plugin.getConfig().getString(configKey + ".display-name", ammoType.getConfigKey());
         if (count <= 0) {
             meta.displayName(toLegacyComponent(displayName + " &8[&c" + count + " &8/ &7" + max + "&8]"));
             int cmdEmpty = plugin.getConfig().getInt(configKey + ".custom-model-data-empty", 0);
-            if (cmdEmpty > 0) {
-                meta.setCustomModelData(cmdEmpty);
-            }
+            applyCustomModelData(meta, cmdEmpty);
         } else {
             meta.displayName(toLegacyComponent(displayName + " &8[&e" + count + " &8/ &7" + max + "&8]"));
             int cmdFull = plugin.getConfig().getInt(configKey + ".custom-model-data", 0);
-            if (cmdFull > 0) {
-                meta.setCustomModelData(cmdFull);
-            }
+            applyCustomModelData(meta, cmdFull);
         }
 
         List<Component> lore = meta.lore();
-        if (lore != null && !lore.isEmpty()) {
-            lore.set(lore.size() - 1, toLegacyComponent("&7残弾数: &f" + count + "/" + max));
-            meta.lore(lore);
+        if (lore == null) {
+            lore = new ArrayList<>();
+        } else {
+            lore = new ArrayList<>(lore);
         }
+        updateOrAppendLoreLine(lore, "残弾数:", toLegacyComponent("&7残弾数: &f" + count + "/" + max));
+        meta.lore(lore);
 
         item.setItemMeta(meta);
     }
@@ -214,8 +263,7 @@ public class GunItem {
     public boolean isGun(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return false;
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey key = new NamespacedKey(plugin, GUN_TYPE_KEY);
-        return meta.getPersistentDataContainer().has(key, PersistentDataType.STRING);
+        return meta != null && meta.getPersistentDataContainer().has(gunTypeKey, PersistentDataType.STRING);
     }
 
     /**
@@ -226,8 +274,8 @@ public class GunItem {
     public GunType getGunType(ItemStack item) {
         if (!isGun(item)) return null;
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey key = new NamespacedKey(plugin, GUN_TYPE_KEY);
-        String typeKey = meta.getPersistentDataContainer().get(key, PersistentDataType.STRING);
+        if (meta == null) return null;
+        String typeKey = meta.getPersistentDataContainer().get(gunTypeKey, PersistentDataType.STRING);
         return GunType.fromConfigKey(typeKey);
     }
 
@@ -239,8 +287,8 @@ public class GunItem {
     public int getAmmoCount(ItemStack item) {
         if (!isGun(item)) return 0;
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey key = new NamespacedKey(plugin, AMMO_COUNT_KEY);
-        Integer count = meta.getPersistentDataContainer().get(key, PersistentDataType.INTEGER);
+        if (meta == null) return 0;
+        Integer count = meta.getPersistentDataContainer().get(ammoCountKey, PersistentDataType.INTEGER);
         return count != null ? count : 0;
     }
 
@@ -252,35 +300,33 @@ public class GunItem {
     public void setAmmoCount(ItemStack item, int count) {
         if (!isGun(item)) return;
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey ammoCountKey = new NamespacedKey(plugin, AMMO_COUNT_KEY);
+        if (meta == null) return;
         meta.getPersistentDataContainer().set(ammoCountKey, PersistentDataType.INTEGER, count);
 
-        // Loreの弾数表示も更新
         GunType type = getGunType(item);
         if (type != null) {
             GunData data = plugin.getGunManager().getGunData(type);
             if (data != null) {
                 List<Component> lore = meta.lore();
-                if (lore != null && !lore.isEmpty()) {
-                    // 最後の弾数行を更新
-                    lore.set(lore.size() - 1,
-                            toLegacyComponent("&7弾数: &f" + count + "/" + data.getMagazineSize()));
-                    meta.lore(lore);
+                if (lore == null) {
+                    lore = new ArrayList<>();
+                } else {
+                    lore = new ArrayList<>(lore);
                 }
-                // アイテムの表示名にも現在の弾数を表示
+                updateOrAppendLoreLine(lore, "弾数:", toLegacyComponent("&7弾数: &f" + count + "/" + data.getMagazineSize()));
+                meta.lore(lore);
+
                 boolean isReloading = plugin.getReloadManager().isReloadingItem(item);
                 if (isReloading) {
                     meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&6⚡ 装填中... &e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
-                    if (data.getCustomModelDataReload() > 0) {
-                        meta.setCustomModelData(data.getCustomModelDataReload());
-                    }
+                    applyCustomModelData(meta, data.getCustomModelDataReload());
                 } else {
                     if (count <= 0) {
                         meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&c" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
-                        if (data.getCustomModelDataEmpty() > 0) meta.setCustomModelData(data.getCustomModelDataEmpty());
+                        applyCustomModelData(meta, data.getCustomModelDataEmpty());
                     } else {
                         meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
-                        if (data.getCustomModelData() > 0) meta.setCustomModelData(data.getCustomModelData());
+                        applyCustomModelData(meta, data.getCustomModelData());
                     }
                 }
             }
@@ -301,17 +347,15 @@ public class GunItem {
 
         if (reloading) {
             meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&6⚡ RELOADING...&8]"));
-            if (data.getCustomModelDataReload() > 0) {
-                meta.setCustomModelData(data.getCustomModelDataReload());
-            }
+            applyCustomModelData(meta, data.getCustomModelDataReload());
         } else {
             int count = getAmmoCount(item);
             if (count <= 0) {
                 meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&c" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
-                if (data.getCustomModelDataEmpty() > 0) meta.setCustomModelData(data.getCustomModelDataEmpty());
+                applyCustomModelData(meta, data.getCustomModelDataEmpty());
             } else {
                 meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
-                if (data.getCustomModelData() > 0) meta.setCustomModelData(data.getCustomModelData());
+                applyCustomModelData(meta, data.getCustomModelData());
             }
         }
         item.setItemMeta(meta);
@@ -325,8 +369,7 @@ public class GunItem {
     public boolean isAmmo(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return false;
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey key = new NamespacedKey(plugin, AMMO_TYPE_KEY);
-        return meta.getPersistentDataContainer().has(key, PersistentDataType.STRING);
+        return meta != null && meta.getPersistentDataContainer().has(ammoTypeKey, PersistentDataType.STRING);
     }
 
     /**
@@ -337,9 +380,45 @@ public class GunItem {
     public AmmoType getAmmoType(ItemStack item) {
         if (!isAmmo(item)) return null;
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey key = new NamespacedKey(plugin, AMMO_TYPE_KEY);
-        String typeKey = meta.getPersistentDataContainer().get(key, PersistentDataType.STRING);
+        if (meta == null) return null;
+        String typeKey = meta.getPersistentDataContainer().get(ammoTypeKey, PersistentDataType.STRING);
         return AmmoType.fromConfigKey(typeKey);
+    }
+
+    /**
+     * 銃のLore文字列内のプレースホルダーをGunDataの値で置換する
+     */
+    private String applyGunPlaceholders(String line, GunData data) {
+        return line
+                .replace("{damage}", formatNumber(data.getDamage()))
+                .replace("{pellets}", String.valueOf(data.getPellets()))
+                .replace("{headshot}", formatNumber(data.getHeadshotMultiplier()))
+                .replace("{range}", formatNumber(data.getRange()))
+                .replace("{magazine}", String.valueOf(data.getMagazineSize()));
+    }
+
+    private String formatNumber(double value) {
+        if (value == Math.floor(value)) {
+            return String.valueOf((long) value);
+        }
+        return String.valueOf(value);
+    }
+
+    /**
+     * Loreの末尾から指定キーワードを含む行を検索して更新する（見つからない場合は追記）
+     */
+    private void updateOrAppendLoreLine(List<Component> lore, String marker, Component newLine) {
+        PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
+        for (int i = lore.size() - 1; i >= 0; i--) {
+            if (plain.serialize(lore.get(i)).contains(marker)) {
+                lore.set(i, newLine);
+                return;
+            }
+        }
+        if (!lore.isEmpty()) {
+            lore.add(toLegacyComponent(""));
+        }
+        lore.add(newLine);
     }
 
     /**

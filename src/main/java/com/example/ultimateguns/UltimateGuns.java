@@ -17,6 +17,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public class UltimateGuns extends JavaPlugin {
 
+    private static final int CURRENT_CONFIG_VERSION = 7;
+
     private GunManager gunManager;
     private GunItem gunItem;
     private CooldownManager cooldownManager;
@@ -24,6 +26,7 @@ public class UltimateGuns extends JavaPlugin {
     private ReloadManager reloadManager;
     private com.example.ultimateguns.manager.RecipeManager recipeManager;
     private WeaponSpreadManager weaponSpreadManager;
+    private GunShootListener gunShootListener;
 
     @Override
     public void onEnable() {
@@ -41,7 +44,8 @@ public class UltimateGuns extends JavaPlugin {
         this.recipeManager.registerRecipes();
 
         // リスナーの登録
-        getServer().getPluginManager().registerEvents(new GunShootListener(this), this);
+        this.gunShootListener = new GunShootListener(this);
+        getServer().getPluginManager().registerEvents(gunShootListener, this);
         getServer().getPluginManager().registerEvents(new ReloadListener(this), this);
         getServer().getPluginManager().registerEvents(new com.example.ultimateguns.listener.CraftingListener(this), this);
         getServer().getPluginManager().registerEvents(new com.example.ultimateguns.listener.RecipeUnlockListener(this), this);
@@ -56,8 +60,8 @@ public class UltimateGuns extends JavaPlugin {
         }
 
         getLogger().info("========================================");
-        getLogger().info(" UltimateGuns v" + getDescription().getVersion() + " が有効になりました");
-        getLogger().info(" Minecraft 1.21.11 (Mounts of Mayhem) 対応");
+        getLogger().info(" UltimateGuns v" + getPluginMeta().getVersion() + " が有効になりました");
+        getLogger().info(" Minecraft 26.2 対応");
         getLogger().info("========================================");
     }
 
@@ -65,6 +69,10 @@ public class UltimateGuns extends JavaPlugin {
     public void onDisable() {
         if (recipeManager != null) {
             recipeManager.unregisterRecipes();
+        }
+        // 連射タスクおよび残存グレネードエンティティのクリーンアップ
+        if (gunShootListener != null) {
+            gunShootListener.cleanupAll();
         }
         // リロードタスクのキャンセル
         if (reloadManager != null) {
@@ -130,7 +138,7 @@ public class UltimateGuns extends JavaPlugin {
     }
 
     /**
-     * 設定ファイルが削除されている場合は再生成した上で設定を読み込み、バージョンが古い場合は自動更新する
+     * 設定ファイルが削除されている場合は再生成した上で設定を読み込み、バージョンが古い場合はバックアップを作成した上で自動更新する
      */
     public void reloadPluginConfig() {
         java.io.File configFile = new java.io.File(getDataFolder(), "config.yml");
@@ -140,7 +148,18 @@ public class UltimateGuns extends JavaPlugin {
         }
         reloadConfig();
 
-        if (getConfig().getInt("config-version", 1) < 6) {
+        if (getConfig().getInt("config-version", 1) < CURRENT_CONFIG_VERSION) {
+            java.io.File backupFile = new java.io.File(getDataFolder(), "config.yml.bak");
+            try {
+                java.nio.file.Files.copy(
+                        configFile.toPath(),
+                        backupFile.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                );
+                getLogger().info("旧 config.yml をバックアップしました: " + backupFile.getAbsolutePath());
+            } catch (java.io.IOException e) {
+                getLogger().warning("config.yml のバックアップ作成に失敗しました: " + e.getMessage());
+            }
             getLogger().info("config.yml のバージョンが古いか未設定のため、最新の設定で自動更新します...");
             saveResource("config.yml", true);
             reloadConfig();

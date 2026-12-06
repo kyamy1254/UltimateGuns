@@ -1,4 +1,4 @@
-{
+﻿{
 	"format_version": "1.21.11",
 	"credit": "Made with Blockbench",
 	"textures": {
@@ -8,9 +8,9 @@
 	"elements": [
 		{
 			"name": "Sniper_1_0",
-			"from": [0.5, 14, 8],
-			"to": [2, 15.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [0.5, 14, 7],
+			"to": [2, 15.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [2, 0.5, 0.5, 2], "texture": "#0"},
 				"east": {"uv": [1.5, 0.5, 2, 2], "texture": "#0"},
@@ -22,9 +22,9 @@
 		},
 		{
 			"name": "Sniper_1_1",
-			"from": [2, 13, 8],
-			"to": [2.5, 15, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [2, 13, 7],
+			"to": [2.5, 15, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [2.5, 1, 2, 3], "texture": "#0"},
 				"east": {"uv": [2, 1, 2.5, 3], "texture": "#0"},
@@ -36,9 +36,9 @@
 		},
 		{
 			"name": "Sniper_1_2",
-			"from": [1, 13.5, 8],
-			"to": [2, 14, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [1, 13.5, 7],
+			"to": [2, 14, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [2, 2, 1, 2.5], "texture": "#0"},
 				"east": {"uv": [1.5, 2, 2, 2.5], "texture": "#0"},
@@ -50,9 +50,9 @@
 		},
 		{
 			"name": "Sniper_1_3",
-			"from": [2.5, 12.5, 8],
-			"to": [3, 14, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [2.5, 12.5, 7],
+			"to": [3, 14, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [3, 2, 2.5, 3.5], "texture": "#0"},
 				"east": {"uv": [2.5, 2, 3, 3.5], "texture": "#0"},
@@ -64,9 +64,9 @@
 		},
 		{
 			"name": "Sniper_1_4",
-			"from": [3, 12, 8],
-			"to": [3.5, 13.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [3, 12, 7],
+			"to": [3.5, 13.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [3.5, 2.5, 3, 4], "texture": "#0"},
 				"east": {"uv": [3, 2.5, 3.5, 4], "texture": "#0"},
@@ -78,9 +78,9 @@
 		},
 		{
 			"name": "Sniper_1_5",
-			"from": [3.5, 11.5, 8],
-			"to": [4, 13, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [3.5, 11.5, 7],
+			"to": [4, 13, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [4, 3, 3.5, 4.5], "texture": "#0"},
 				"east": {"uv": [3.5, 3, 4, 4.5], "texture": "#0"},
@@ -92,9 +92,9 @@
 		},
 		{
 			"name": "Sniper_1_6",
-			"from": [4, 11, 8],
-			"to": [4.5, 12.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [4, 11, 7],
+			"to": [4.5, 12.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [4.5, 3.5, 4, 5], "texture": "#0"},
 				"east": {"uv": [4, 3.5, 4.5, 5], "texture": "#0"},
@@ -106,9 +106,9 @@
 		},
 		{
 			"name": "Sniper_1_7",
-			"from": [4.5, 9.5, 8],
-			"to": [5, 12, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [4.5, 9.5, 7],
+			"to": [5, 12, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [5, 4, 4.5, 6.5], "texture": "#0"},
 				"east": {"uv": [4.5, 4, 5, 6.5], "texture": "#0"},
@@ -120,9 +120,9 @@
 		},
 		{
 			"name": "Sniper_1_8",
-			"from": [8, 9.5, 8],
-			"to": [8.5, 12, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [8, 9.5, 7],
+			"to": [8.5, 12, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [8.5, 4, 8, 6.5], "texture": "#0"},
 				"east": {"uv": [8, 4, 8.5, 6.5], "texture": "#0"},
@@ -134,9 +134,9 @@
 		},
 		{
 			"name": "Sniper_1_9",
-			"from": [5, 9, 8],
-			"to": [6, 11.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [5, 9, 7],
+			"to": [6, 11.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [6, 4.5, 5, 7], "texture": "#0"},
 				"east": {"uv": [5.5, 4.5, 6, 7], "texture": "#0"},
@@ -148,9 +148,9 @@
 		},
 		{
 			"name": "Sniper_1_10",
-			"from": [7.5, 5.5, 8],
-			"to": [8, 11.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [7.5, 5.5, 7],
+			"to": [8, 11.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [8, 4.5, 7.5, 10.5], "texture": "#0"},
 				"east": {"uv": [7.5, 4.5, 8, 10.5], "texture": "#0"},
@@ -162,9 +162,9 @@
 		},
 		{
 			"name": "Sniper_1_11",
-			"from": [8.5, 9.5, 8],
-			"to": [9, 11.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [8.5, 9.5, 7],
+			"to": [9, 11.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [9, 4.5, 8.5, 6.5], "texture": "#0"},
 				"east": {"uv": [8.5, 4.5, 9, 6.5], "texture": "#0"},
@@ -176,9 +176,9 @@
 		},
 		{
 			"name": "Sniper_1_12",
-			"from": [6, 5.5, 8],
-			"to": [6.5, 11, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [6, 5.5, 7],
+			"to": [6.5, 11, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [6.5, 5, 6, 10.5], "texture": "#0"},
 				"east": {"uv": [6, 5, 6.5, 10.5], "texture": "#0"},
@@ -190,9 +190,9 @@
 		},
 		{
 			"name": "Sniper_1_13",
-			"from": [7, 10.5, 8],
-			"to": [7.5, 11, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [7, 10.5, 7],
+			"to": [7.5, 11, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [7.5, 5, 7, 5.5], "texture": "#0"},
 				"east": {"uv": [7, 5, 7.5, 5.5], "texture": "#0"},
@@ -204,9 +204,9 @@
 		},
 		{
 			"name": "Sniper_1_14",
-			"from": [9, 9, 8],
-			"to": [9.5, 11, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [9, 9, 7],
+			"to": [9.5, 11, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [9.5, 5, 9, 7], "texture": "#0"},
 				"east": {"uv": [9, 5, 9.5, 7], "texture": "#0"},
@@ -218,9 +218,9 @@
 		},
 		{
 			"name": "Sniper_1_15",
-			"from": [6.5, 5, 8],
-			"to": [7, 10.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [6.5, 5, 7],
+			"to": [7, 10.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [7, 5.5, 6.5, 11], "texture": "#0"},
 				"east": {"uv": [6.5, 5.5, 7, 11], "texture": "#0"},
@@ -232,9 +232,9 @@
 		},
 		{
 			"name": "Sniper_1_16",
-			"from": [7, 5, 8],
-			"to": [7.5, 10, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [7, 5, 7],
+			"to": [7.5, 10, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [7.5, 6, 7, 11], "texture": "#0"},
 				"east": {"uv": [7, 6, 7.5, 11], "texture": "#0"},
@@ -246,9 +246,9 @@
 		},
 		{
 			"name": "Sniper_1_17",
-			"from": [9.5, 8.5, 8],
-			"to": [10, 10, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [9.5, 8.5, 7],
+			"to": [10, 10, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [10, 6, 9.5, 7.5], "texture": "#0"},
 				"east": {"uv": [9.5, 6, 10, 7.5], "texture": "#0"},
@@ -260,9 +260,9 @@
 		},
 		{
 			"name": "Sniper_1_18",
-			"from": [10, 4.5, 8],
-			"to": [10.5, 9.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [10, 4.5, 7],
+			"to": [10.5, 9.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [10.5, 6.5, 10, 11.5], "texture": "#0"},
 				"east": {"uv": [10, 6.5, 10.5, 11.5], "texture": "#0"},
@@ -274,9 +274,9 @@
 		},
 		{
 			"name": "Sniper_1_19",
-			"from": [5.5, 8.5, 8],
-			"to": [6, 9, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [5.5, 8.5, 7],
+			"to": [6, 9, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [6, 7, 5.5, 7.5], "texture": "#0"},
 				"east": {"uv": [5.5, 7, 6, 7.5], "texture": "#0"},
@@ -288,9 +288,9 @@
 		},
 		{
 			"name": "Sniper_1_20",
-			"from": [8, 6, 8],
-			"to": [8.5, 9, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [8, 6, 7],
+			"to": [8.5, 9, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [8.5, 7, 8, 10], "texture": "#0"},
 				"east": {"uv": [8, 7, 8.5, 10], "texture": "#0"},
@@ -302,9 +302,9 @@
 		},
 		{
 			"name": "Sniper_1_21",
-			"from": [10.5, 7, 8],
-			"to": [11, 9, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [10.5, 7, 7],
+			"to": [11, 9, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [11, 7, 10.5, 9], "texture": "#0"},
 				"east": {"uv": [10.5, 7, 11, 9], "texture": "#0"},
@@ -316,9 +316,9 @@
 		},
 		{
 			"name": "Sniper_1_22",
-			"from": [8.5, 5.5, 8],
-			"to": [9, 8.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [8.5, 5.5, 7],
+			"to": [9, 8.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [9, 7.5, 8.5, 10.5], "texture": "#0"},
 				"east": {"uv": [8.5, 7.5, 9, 10.5], "texture": "#0"},
@@ -330,9 +330,9 @@
 		},
 		{
 			"name": "Sniper_1_23",
-			"from": [11, 6.5, 8],
-			"to": [11.5, 8.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [11, 6.5, 7],
+			"to": [11.5, 8.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [11.5, 7.5, 11, 9.5], "texture": "#0"},
 				"east": {"uv": [11, 7.5, 11.5, 9.5], "texture": "#0"},
@@ -344,9 +344,9 @@
 		},
 		{
 			"name": "Sniper_1_24",
-			"from": [9, 3, 8],
-			"to": [9.5, 8, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [9, 3, 7],
+			"to": [9.5, 8, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [9.5, 8, 9, 13], "texture": "#0"},
 				"east": {"uv": [9, 8, 9.5, 13], "texture": "#0"},
@@ -358,9 +358,9 @@
 		},
 		{
 			"name": "Sniper_1_25",
-			"from": [11.5, 6.5, 8],
-			"to": [12.5, 8, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [11.5, 6.5, 7],
+			"to": [12.5, 8, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [12.5, 8, 11.5, 9.5], "texture": "#0"},
 				"east": {"uv": [12, 8, 12.5, 9.5], "texture": "#0"},
@@ -372,9 +372,9 @@
 		},
 		{
 			"name": "Sniper_1_26",
-			"from": [9.5, 4, 8],
-			"to": [10, 7.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [9.5, 4, 7],
+			"to": [10, 7.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [10, 8.5, 9.5, 12], "texture": "#0"},
 				"east": {"uv": [9.5, 8.5, 10, 12], "texture": "#0"},
@@ -386,9 +386,9 @@
 		},
 		{
 			"name": "Sniper_1_27",
-			"from": [12.5, 7, 8],
-			"to": [13, 7.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [12.5, 7, 7],
+			"to": [13, 7.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [13, 8.5, 12.5, 9], "texture": "#0"},
 				"east": {"uv": [12.5, 8.5, 13, 9], "texture": "#0"},
@@ -400,9 +400,9 @@
 		},
 		{
 			"name": "Sniper_1_28",
-			"from": [5.5, 6, 8],
-			"to": [6, 7, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [5.5, 6, 7],
+			"to": [6, 7, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [6, 9, 5.5, 10], "texture": "#0"},
 				"east": {"uv": [5.5, 9, 6, 10], "texture": "#0"},
@@ -414,9 +414,9 @@
 		},
 		{
 			"name": "Sniper_1_29",
-			"from": [10.5, 4, 8],
-			"to": [11, 6.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [10.5, 4, 7],
+			"to": [11, 6.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [11, 9.5, 10.5, 12], "texture": "#0"},
 				"east": {"uv": [10.5, 9.5, 11, 12], "texture": "#0"},
@@ -428,9 +428,9 @@
 		},
 		{
 			"name": "Sniper_1_30",
-			"from": [11.5, 6, 8],
-			"to": [12, 6.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [11.5, 6, 7],
+			"to": [12, 6.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [12, 9.5, 11.5, 10], "texture": "#0"},
 				"east": {"uv": [11.5, 9.5, 12, 10], "texture": "#0"},
@@ -442,9 +442,9 @@
 		},
 		{
 			"name": "Sniper_1_31",
-			"from": [11, 1.5, 8],
-			"to": [11.5, 6, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [11, 1.5, 7],
+			"to": [11.5, 6, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [11.5, 10, 11, 14.5], "texture": "#0"},
 				"east": {"uv": [11, 10, 11.5, 14.5], "texture": "#0"},
@@ -456,9 +456,9 @@
 		},
 		{
 			"name": "Sniper_1_32",
-			"from": [8, 5, 8],
-			"to": [8.5, 5.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [8, 5, 7],
+			"to": [8.5, 5.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [8.5, 10.5, 8, 11], "texture": "#0"},
 				"east": {"uv": [8, 10.5, 8.5, 11], "texture": "#0"},
@@ -470,9 +470,9 @@
 		},
 		{
 			"name": "Sniper_1_33",
-			"from": [11.5, 1, 8],
-			"to": [12, 5.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [11.5, 1, 7],
+			"to": [12, 5.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [12, 10.5, 11.5, 15], "texture": "#0"},
 				"east": {"uv": [11.5, 10.5, 12, 15], "texture": "#0"},
@@ -484,9 +484,9 @@
 		},
 		{
 			"name": "Sniper_1_34",
-			"from": [8.5, 3, 8],
-			"to": [9, 5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [8.5, 3, 7],
+			"to": [9, 5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [9, 11, 8.5, 13], "texture": "#0"},
 				"east": {"uv": [8.5, 11, 9, 13], "texture": "#0"},
@@ -498,9 +498,9 @@
 		},
 		{
 			"name": "Sniper_1_35",
-			"from": [12, 2.5, 8],
-			"to": [12.5, 5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [12, 2.5, 7],
+			"to": [12.5, 5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [12.5, 11, 12, 13.5], "texture": "#0"},
 				"east": {"uv": [12, 11, 12.5, 13.5], "texture": "#0"},
@@ -512,9 +512,9 @@
 		},
 		{
 			"name": "Sniper_1_36",
-			"from": [12.5, 2, 8],
-			"to": [13, 4.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [12.5, 2, 7],
+			"to": [13, 4.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [13, 11.5, 12.5, 14], "texture": "#0"},
 				"east": {"uv": [12.5, 11.5, 13, 14], "texture": "#0"},
@@ -526,9 +526,9 @@
 		},
 		{
 			"name": "Sniper_1_37",
-			"from": [8, 3, 8],
-			"to": [8.5, 4, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [8, 3, 7],
+			"to": [8.5, 4, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [8.5, 12, 8, 13], "texture": "#0"},
 				"east": {"uv": [8, 12, 8.5, 13], "texture": "#0"},
@@ -540,9 +540,9 @@
 		},
 		{
 			"name": "Sniper_1_38",
-			"from": [13, 0.5, 8],
-			"to": [13.5, 4, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [13, 0.5, 7],
+			"to": [13.5, 4, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [13.5, 12, 13, 15.5], "texture": "#0"},
 				"east": {"uv": [13, 12, 13.5, 15.5], "texture": "#0"},
@@ -554,9 +554,9 @@
 		},
 		{
 			"name": "Sniper_1_39",
-			"from": [13.5, 1, 8],
-			"to": [14, 3.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [13.5, 1, 7],
+			"to": [14, 3.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [14, 12.5, 13.5, 15], "texture": "#0"},
 				"east": {"uv": [13.5, 12.5, 14, 15], "texture": "#0"},
@@ -568,9 +568,9 @@
 		},
 		{
 			"name": "Sniper_1_40",
-			"from": [14, 1.5, 8],
-			"to": [14.5, 3, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [14, 1.5, 7],
+			"to": [14.5, 3, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [14.5, 13, 14, 14.5], "texture": "#0"},
 				"east": {"uv": [14, 13, 14.5, 14.5], "texture": "#0"},
@@ -582,9 +582,9 @@
 		},
 		{
 			"name": "Sniper_1_41",
-			"from": [10.5, 2, 8],
-			"to": [11, 2.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [10.5, 2, 7],
+			"to": [11, 2.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [11, 13.5, 10.5, 14], "texture": "#0"},
 				"east": {"uv": [10.5, 13.5, 11, 14], "texture": "#0"},
@@ -596,9 +596,9 @@
 		},
 		{
 			"name": "Sniper_1_42",
-			"from": [14.5, 2, 8],
-			"to": [15, 2.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [14.5, 2, 7],
+			"to": [15, 2.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [15, 13.5, 14.5, 14], "texture": "#0"},
 				"east": {"uv": [14.5, 13.5, 15, 14], "texture": "#0"},
@@ -610,9 +610,9 @@
 		},
 		{
 			"name": "Sniper_1_43",
-			"from": [12, 0.5, 8],
-			"to": [12.5, 2, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [12, 0.5, 7],
+			"to": [12.5, 2, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [12.5, 14, 12, 15.5], "texture": "#0"},
 				"east": {"uv": [12, 14, 12.5, 15.5], "texture": "#0"},
@@ -624,9 +624,9 @@
 		},
 		{
 			"name": "Sniper_1_44",
-			"from": [12.5, 0, 8],
-			"to": [13, 1.5, 8.5],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 8]},
+			"from": [12.5, 0, 7],
+			"to": [13, 1.5, 7.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
 			"faces": {
 				"north": {"uv": [13, 14.5, 12.5, 16], "texture": "#0"},
 				"east": {"uv": [12.5, 14.5, 13, 16], "texture": "#0"},
@@ -639,34 +639,32 @@
 	],
 	"display": {
 		"thirdperson_righthand": {
-			"rotation": [-45, -90, 0],
-			"translation": [0, 1.25, -4.75],
-			"scale": [1.5, 1.5, 1.5]
+			"rotation": [-45, -110, 0],
+			"translation": [-1.5, 0, -4.25],
+			"scale": [1.5, 1.5, 2.5]
 		},
 		"thirdperson_lefthand": {
-			"rotation": [-45, 90, 0],
-			"translation": [0, 1.25, -5.25],
-			"scale": [1.5, 1.5, 1.5]
+			"rotation": [-45, 70, 0],
+			"translation": [2.75, 0, -4.25],
+			"scale": [1.5, 1.5, 2]
 		},
 		"firstperson_righthand": {
-			"rotation": [0, -90, 45],
-			"translation": [4.25, 2.75, -0.75],
-			"scale": [1.5, 1.5, 1.5]
+			"rotation": [0, -90, 40],
+			"translation": [12.5, 1.75, -3.25],
+			"scale": [1.5, 1.5, 2.5]
 		},
 		"firstperson_lefthand": {
-			"rotation": [-40, 91, 1],
-			"translation": [4.75, 0, -4],
-			"scale": [1.5, 1.5, 1]
-		},
-		"gui": {
-			"rotation": [30, -135, 0],
-			"translation": [0, 0, 0],
-			"scale": [0.625, 0.625, 0.625]
+			"rotation": [0, 90, -40],
+			"translation": [16.25, 1.75, -3],
+			"scale": [1.5, 1.5, 2.5]
 		},
 		"ground": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 0],
-			"scale": [0.5, 0.5, 0.5]
+			"translation": [0, 0, 2.25],
+			"scale": [1.5, 1.5, 2.5]
+		},
+		"fixed": {
+			"translation": [0, 0, 2.5],
+			"scale": [1.25, 1.25, 2.5]
 		}
 	},
 	"groups": [

@@ -4,6 +4,7 @@ import com.example.ultimateguns.UltimateGuns;
 import com.example.ultimateguns.gun.AmmoType;
 import com.example.ultimateguns.gun.GunData;
 import com.example.ultimateguns.gun.GunType;
+import com.example.ultimateguns.manager.AmmoManager;
 import com.example.ultimateguns.util.MessageUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -26,11 +27,13 @@ import java.util.stream.Collectors;
 public class GunsCommand implements CommandExecutor, TabCompleter {
 
     private final UltimateGuns plugin;
-    private final String prefix;
 
     public GunsCommand(UltimateGuns plugin) {
         this.plugin = plugin;
-        this.prefix = plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r");
+    }
+
+    private String getPrefix() {
+        return plugin.getConfig().getString("prefix", "&8[&6UltimateGuns&8]&r");
     }
 
     @Override
@@ -57,18 +60,18 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
      */
     private void handleGive(CommandSender sender, String[] args) {
         if (!sender.hasPermission("ultimateguns.give")) {
-            MessageUtil.send(sender, prefix, "&c権限が不足しています。");
+            MessageUtil.send(sender, getPrefix(), "&c権限が不足しています。");
             return;
         }
         if (args.length < 2) {
-            MessageUtil.send(sender, prefix, "&c使い方: /guns give <銃種> [プレイヤー名]");
+            MessageUtil.send(sender, getPrefix(), "&c使い方: /guns give <銃種> [プレイヤー名]");
             return;
         }
 
         GunType gunType = GunType.fromConfigKey(args[1].toLowerCase());
         if (gunType == null) {
-            MessageUtil.send(sender, prefix, "&c不明な銃種: &f" + args[1]);
-            MessageUtil.send(sender, prefix, "&7銃種一覧: &f" + getGunTypeList());
+            MessageUtil.send(sender, getPrefix(), "&c不明な銃種: &f" + args[1]);
+            MessageUtil.send(sender, getPrefix(), "&7銃種一覧: &f" + getGunTypeList());
             return;
         }
 
@@ -77,21 +80,21 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
         if (args.length >= 3) {
             target = Bukkit.getPlayer(args[2]);
             if (target == null) {
-                MessageUtil.send(sender, prefix, "&cプレイヤーが見つかりません: &f" + args[2]);
+                MessageUtil.send(sender, getPrefix(), "&cプレイヤーが見つかりません: &f" + args[2]);
                 return;
             }
         } else if (sender instanceof Player p) {
             target = p;
         } else {
-            MessageUtil.send(sender, prefix, "&cコンソールから実行する場合はプレイヤー名を指定してください。");
+            MessageUtil.send(sender, getPrefix(), "&cコンソールから実行する場合はプレイヤー名を指定してください。");
             return;
         }
 
         ItemStack gun = plugin.getGunItem().createGun(gunType);
-        target.getInventory().addItem(gun);
-        MessageUtil.send(target, prefix, "&a銃を受け取りました: &f" + plugin.getGunManager().getGunData(gunType).getDisplayName());
+        AmmoManager.giveOrDrop(target, gun);
+        MessageUtil.send(target, getPrefix(), "&a銃を受け取りました: &f" + plugin.getGunManager().getGunData(gunType).getDisplayName());
         if (!sender.equals(target)) {
-            MessageUtil.send(sender, prefix, "&a" + target.getName() + " に銃を付与しました: &f" + gunType.getConfigKey());
+            MessageUtil.send(sender, getPrefix(), "&a" + target.getName() + " に銃を付与しました: &f" + gunType.getConfigKey());
         }
     }
 
@@ -101,18 +104,18 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
      */
     private void handleAmmo(CommandSender sender, String[] args) {
         if (!sender.hasPermission("ultimateguns.give")) {
-            MessageUtil.send(sender, prefix, "&c権限が不足しています。");
+            MessageUtil.send(sender, getPrefix(), "&c権限が不足しています。");
             return;
         }
         if (args.length < 2) {
-            MessageUtil.send(sender, prefix, "&c使い方: /guns ammo <弾薬種> [数量] [プレイヤー名]");
+            MessageUtil.send(sender, getPrefix(), "&c使い方: /guns ammo <弾薬種> [数量] [プレイヤー名]");
             return;
         }
 
         AmmoType ammoType = AmmoType.fromConfigKey(args[1].toUpperCase());
         if (ammoType == null) {
-            MessageUtil.send(sender, prefix, "&c不明な弾薬種: &f" + args[1]);
-            MessageUtil.send(sender, prefix, "&7弾薬種一覧: &f" + getAmmoTypeList());
+            MessageUtil.send(sender, getPrefix(), "&c不明な弾薬種: &f" + args[1]);
+            MessageUtil.send(sender, getPrefix(), "&7弾薬種一覧: &f" + getAmmoTypeList());
             return;
         }
 
@@ -122,7 +125,7 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
             try {
                 amount = Math.max(1, Math.min(Integer.parseInt(args[2]), 64));
             } catch (NumberFormatException e) {
-                MessageUtil.send(sender, prefix, "&c数量は1〜64の整数で入力してください。");
+                MessageUtil.send(sender, getPrefix(), "&c数量は1〜64の整数で入力してください。");
                 return;
             }
         }
@@ -132,21 +135,27 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
         if (args.length >= 4) {
             target = Bukkit.getPlayer(args[3]);
             if (target == null) {
-                MessageUtil.send(sender, prefix, "&cプレイヤーが見つかりません: &f" + args[3]);
+                MessageUtil.send(sender, getPrefix(), "&cプレイヤーが見つかりません: &f" + args[3]);
                 return;
             }
         } else if (sender instanceof Player p) {
             target = p;
         } else {
-            MessageUtil.send(sender, prefix, "&cコンソールから実行する場合はプレイヤー名を指定してください。");
+            MessageUtil.send(sender, getPrefix(), "&cコンソールから実行する場合はプレイヤー名を指定してください。");
             return;
         }
 
         ItemStack ammo = plugin.getGunItem().createAmmo(ammoType, amount);
-        target.getInventory().addItem(ammo);
-        MessageUtil.send(target, prefix, "&a弾薬を受け取りました: &f" + ammoType.getConfigKey() + " x" + amount);
+        if (plugin.getGunItem().isMagazine(ammo) && amount > 1) {
+            for (int i = 0; i < amount; i++) {
+                AmmoManager.giveOrDrop(target, plugin.getGunItem().createAmmo(ammoType, 1));
+            }
+        } else {
+            AmmoManager.giveOrDrop(target, ammo);
+        }
+        MessageUtil.send(target, getPrefix(), "&a弾薬を受け取りました: &f" + ammoType.getConfigKey() + " x" + amount);
         if (!sender.equals(target)) {
-            MessageUtil.send(sender, prefix, "&a" + target.getName() + " に弾薬を付与しました: &f" + ammoType.getConfigKey() + " x" + amount);
+            MessageUtil.send(sender, getPrefix(), "&a" + target.getName() + " に弾薬を付与しました: &f" + ammoType.getConfigKey() + " x" + amount);
         }
     }
 
@@ -156,18 +165,18 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
      */
     private void handleMag(CommandSender sender, String[] args) {
         if (!sender.hasPermission("ultimateguns.give")) {
-            MessageUtil.send(sender, prefix, "&c権限が不足しています。");
+            MessageUtil.send(sender, getPrefix(), "&c権限が不足しています。");
             return;
         }
         if (args.length < 2) {
-            MessageUtil.send(sender, prefix, "&c使い方: /guns mag <マガジン種> [数量] [full/empty/弾数] [プレイヤー名]");
+            MessageUtil.send(sender, getPrefix(), "&c使い方: /guns mag <マガジン種> [数量] [full/empty/弾数] [プレイヤー名]");
             return;
         }
 
         AmmoType ammoType = AmmoType.fromConfigKey(args[1].toUpperCase());
         if (ammoType == null) {
-            MessageUtil.send(sender, prefix, "&c不明なマガジン種: &f" + args[1]);
-            MessageUtil.send(sender, prefix, "&7マガジン種一覧: &fPISTOL_AMMO, SNIPER_AMMO, SMG_AMMO");
+            MessageUtil.send(sender, getPrefix(), "&c不明なマガジン種: &f" + args[1]);
+            MessageUtil.send(sender, getPrefix(), "&7マガジン種一覧: &fPISTOL_AMMO, SNIPER_AMMO, SMG_AMMO");
             return;
         }
 
@@ -204,14 +213,14 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
             if (sender instanceof Player p) {
                 target = p;
             } else {
-                MessageUtil.send(sender, prefix, "&cコンソールから実行する場合はプレイヤー名を指定してください。");
+                MessageUtil.send(sender, getPrefix(), "&cコンソールから実行する場合はプレイヤー名を指定してください。");
                 return;
             }
         }
 
-        ItemStack mag = plugin.getGunItem().createAmmo(ammoType, amount);
-        if (plugin.getGunItem().isMagazine(mag)) {
-            int max = plugin.getGunItem().getMagazineMaxAmmo(mag);
+        ItemStack sampleMag = plugin.getGunItem().createAmmo(ammoType, 1);
+        if (plugin.getGunItem().isMagazine(sampleMag)) {
+            int max = plugin.getGunItem().getMagazineMaxAmmo(sampleMag);
             int targetAmmo = max;
             if (stateArg.equals("empty")) {
                 targetAmmo = 0;
@@ -220,16 +229,27 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
                     targetAmmo = Math.max(0, Math.min(Integer.parseInt(stateArg), max));
                 } catch (NumberFormatException ignored) {}
             }
-            plugin.getGunItem().setMagazineAmmo(mag, targetAmmo);
+            if (targetAmmo > 0) {
+                for (int i = 0; i < amount; i++) {
+                    ItemStack singleMag = plugin.getGunItem().createAmmo(ammoType, 1);
+                    plugin.getGunItem().setMagazineAmmo(singleMag, targetAmmo);
+                    AmmoManager.giveOrDrop(target, singleMag);
+                }
+            } else {
+                plugin.getGunItem().setMagazineAmmo(sampleMag, 0);
+                sampleMag.setAmount(amount);
+                AmmoManager.giveOrDrop(target, sampleMag);
+            }
             stateArg = targetAmmo + "/" + max;
         } else {
+            ItemStack ammo = plugin.getGunItem().createAmmo(ammoType, amount);
+            AmmoManager.giveOrDrop(target, ammo);
             stateArg = "弾薬スタック";
         }
 
-        target.getInventory().addItem(mag);
-        MessageUtil.send(target, prefix, "&aマガジンを受け取りました: &f" + ammoType.getConfigKey() + " (&e" + stateArg + "&f) x" + amount);
+        MessageUtil.send(target, getPrefix(), "&aマガジンを受け取りました: &f" + ammoType.getConfigKey() + " (&e" + stateArg + "&f) x" + amount);
         if (!sender.equals(target)) {
-            MessageUtil.send(sender, prefix, "&a" + target.getName() + " にマガジンを付与しました: &f" + ammoType.getConfigKey() + " (&e" + stateArg + "&f) x" + amount);
+            MessageUtil.send(sender, getPrefix(), "&a" + target.getName() + " にマガジンを付与しました: &f" + ammoType.getConfigKey() + " (&e" + stateArg + "&f) x" + amount);
         }
     }
 
@@ -239,16 +259,19 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
      */
     private void handleReload(CommandSender sender, String[] args) {
         if (!sender.hasPermission("ultimateguns.reload")) {
-            MessageUtil.send(sender, prefix, "&c権限が不足しています。");
+            MessageUtil.send(sender, getPrefix(), "&c権限が不足しています。");
             return;
         }
         if (args.length >= 2 && args[1].equalsIgnoreCase("force")) {
             plugin.saveResource("config.yml", true);
-            MessageUtil.send(sender, prefix, "&e設定ファイルをデフォルト設定で上書きリセットしました。");
+            MessageUtil.send(sender, getPrefix(), "&e設定ファイルをデフォルト設定で上書きリセットしました。");
         }
         plugin.reloadPluginConfig();
         plugin.getGunManager().loadGuns();
-        MessageUtil.send(sender, prefix, "&a設定をリロードしました。");
+        if (plugin.getRecipeManager() != null) {
+            plugin.getRecipeManager().registerRecipes();
+        }
+        MessageUtil.send(sender, getPrefix(), "&a設定をリロードしました。");
     }
 
     /**
@@ -286,7 +309,7 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
      */
     private void sendHelp(CommandSender sender) {
         MessageUtil.sendRaw(sender, "&8&m------------------------------------");
-        MessageUtil.sendRaw(sender, "&6&l UltimateGuns &7v" + plugin.getDescription().getVersion());
+        MessageUtil.sendRaw(sender, "&6&l UltimateGuns &7v" + plugin.getPluginMeta().getVersion());
         MessageUtil.sendRaw(sender, "&8&m------------------------------------");
         MessageUtil.sendRaw(sender, "&e/guns give &7<銃種> [プレイヤー]");
         MessageUtil.sendRaw(sender, "&e/guns ammo &7<弾薬種> [数量] [プレイヤー]");

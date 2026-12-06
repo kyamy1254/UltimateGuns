@@ -1,12 +1,12 @@
 package com.example.ultimateguns.physics;
 
-import com.example.ultimateguns.UltimateGuns;
 import com.example.ultimateguns.gun.GunData;
 import com.example.ultimateguns.util.ParticleUtil;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.RayTraceResult;
@@ -26,85 +26,111 @@ public class ShotgunPolarDispersion {
     private static final Vector ALT_UP = new Vector(1, 0, 0);
 
     /**
+     * 視線方向から正規直交基底ベクトル {right, up} を安全に導出する
+     * @param forward 正規化済み前方向ベクトル
+     * @return [0]=right, [1]=up の2要素配列
+     */
+    public static Vector[] computeBasis(Vector forward) {
+        Vector normForward = forward.clone().normalize();
+        Vector referenceUp = Math.abs(normForward.getY()) > 0.999 ? ALT_UP : WORLD_UP;
+        Vector right = normForward.getCrossProduct(referenceUp).normalize();
+        Vector up = right.getCrossProduct(normForward).normalize();
+        return new Vector[]{right, up};
+    }
+
+    /**
+     * 指定ペレットインデックスに対する進行方向ベクトルを極座標リング配置で算出する
+     * @param forward 正規化済み基準視線ベクトル
+     * @param right 基底右方向ベクトル
+     * @param up 基底上方向ベクトル
+     * @param index ペレット番号 (0 .. totalPellets-1)
+     * @param totalPellets 総ペレット数
+     * @param maxSpreadRadius 最大スプレッド半径
+     * @return 正規化済みペレット進行方向ベクトル
+     */
+    public static Vector computePelletDirection(
+            Vector forward,
+            Vector right,
+            Vector up,
+            int index,
+            int totalPellets,
+            double maxSpreadRadius) {
+        double r = 0.0;
+        double theta = 0.0;
+
+        if (index > 0 && totalPellets > 1) {
+            int m = totalPellets - 1;
+            if (totalPellets <= 6) {
+                r = maxSpreadRadius;
+                theta = 2.0 * Math.PI * (index - 1) / m;
+            } else {
+                int numRings = Math.max(1, (m - 1) / 5 + 1);
+                int sumRingIndices = numRings * (numRings + 1) / 2;
+                int allocatedInPrevRings = 0;
+
+                for (int ring = 1; ring <= numRings; ring++) {
+                    int countOnRing;
+                    if (ring == numRings) {
+                        countOnRing = m - allocatedInPrevRings;
+                    } else {
+                        countOnRing = Math.max(3, (int) Math.round((double) m * ring / sumRingIndices));
+                    }
+                    if (index - 1 < allocatedInPrevRings + countOnRing) {
+                        int indexOnRing = (index - 1) - allocatedInPrevRings;
+                        r = maxSpreadRadius * ring / (double) numRings;
+                        double offset = (ring % 2 == 0) ? (Math.PI / countOnRing) : 0.0;
+                        theta = 2.0 * Math.PI * indexOnRing / countOnRing + offset;
+                        break;
+                    }
+                    allocatedInPrevRings += countOnRing;
+                }
+            }
+        }
+
+        double cosTheta = Math.cos(theta);
+        double sinTheta = Math.sin(theta);
+
+        double dirX = forward.getX() + right.getX() * (r * cosTheta) + up.getX() * (r * sinTheta);
+        double dirY = forward.getY() + right.getY() * (r * cosTheta) + up.getY() * (r * sinTheta);
+        double dirZ = forward.getZ() + right.getZ() * (r * cosTheta) + up.getZ() * (r * sinTheta);
+
+        return new Vector(dirX, dirY, dirZ).normalize();
+    }
+
+    /**
      * 幾何学的正多角形配置によってショットガンを発砲し、指定ペレット数のRayTraceおよび判定を実行する
-     * @param player 射撃プレイヤー
-     * @param data 銃設定データ
-     * @param muzzleLocation 銃口のロケーション（パーティクル軌跡用）
-     * @param maxSpreadRadius 計算済みの最大スプレッド半径
-     * @param activeGunDamage 近接攻撃誤判定防止用UUIDセット
      */
     public static void shootShotgun(Player player, GunData data, Location muzzleLocation, double maxSpreadRadius, Set<UUID> activeGunDamage) {
+        shootShotgun(player, data, muzzleLocation, maxSpreadRadius, activeGunDamage, true, 0.5);
+    }
+
+    /**
+     * 幾何学的正多角形配置によってショットガンを発砲し、指定ペレット数のRayTraceおよび判定を実行する（距離減衰設定対応）
+     */
+    public static void shootShotgun(
+            Player player,
+            GunData data,
+            Location muzzleLocation,
+            double maxSpreadRadius,
+            Set<UUID> activeGunDamage,
+            boolean falloffEnabled,
+            double falloffRate) {
         Location eyeLocation = player.getEyeLocation();
         World world = player.getWorld();
         Vector forward = eyeLocation.getDirection().normalize();
 
-        // --- 1. 正規直交基底ベクトル (right, up) の安全導出 ---
-        Vector referenceUp = Math.abs(forward.getY()) > 0.999 ? ALT_UP : WORLD_UP;
-        Vector right = forward.getCrossProduct(referenceUp).normalize();
-        Vector up = right.getCrossProduct(forward).normalize();
+        Vector[] basis = computeBasis(forward);
+        Vector right = basis[0];
+        Vector up = basis[1];
 
         double maxRange = data.getRange();
         double baseDamage = data.getDamage();
         double headshotMult = data.getHeadshotMultiplier();
-
         int totalPellets = Math.max(1, data.getPellets());
 
-        // --- 2. 決定論的・幾何学的ペレット配置ループ ---
-        // ペレット数 n における正多角形および同心円リング座標の高速算出
         for (int i = 0; i < totalPellets; i++) {
-            double r = 0.0;
-            double theta = 0.0;
+            Vector pelletDirection = computePelletDirection(forward, right, up, i, totalPellets, maxSpreadRadius);
 
-            if (i == 0) {
-                // index 0: 中心に1発固定
-                r = 0.0;
-                theta = 0.0;
-            } else {
-                int m = totalPellets - 1; // 外側の配置対象ペレット数
-                if (totalPellets <= 6) {
-                    // n <= 6 の時: 中心に1発、残りの m 発を外周(radius=maxSpreadRadius)の正m角形頂点に均等配置
-                    r = maxSpreadRadius;
-                    theta = 2.0 * Math.PI * (i - 1) / m;
-                } else {
-                    // n > 6 の時: 必要に応じて内側に同心円の正多角形リングを増やして配置
-                    int numRings = Math.max(1, (m - 1) / 5 + 1);
-                    int sumRingIndices = numRings * (numRings + 1) / 2;
-
-                    int currentRing = 1;
-                    int allocatedInPrevRings = 0;
-
-                    for (int ring = 1; ring <= numRings; ring++) {
-                        int countOnRing;
-                        if (ring == numRings) {
-                            countOnRing = m - allocatedInPrevRings;
-                        } else {
-                            countOnRing = Math.max(3, (int) Math.round((double) m * ring / sumRingIndices));
-                        }
-                        if (i - 1 < allocatedInPrevRings + countOnRing) {
-                            currentRing = ring;
-                            int indexOnRing = (i - 1) - allocatedInPrevRings;
-                            r = maxSpreadRadius * currentRing / (double) numRings;
-                            // 偶数リングは半角ずらしてハニカム構造のように配置
-                            double offset = (currentRing % 2 == 0) ? (Math.PI / countOnRing) : 0.0;
-                            theta = 2.0 * Math.PI * indexOnRing / countOnRing + offset;
-                            break;
-                        }
-                        allocatedInPrevRings += countOnRing;
-                    }
-                }
-            }
-
-            double cosTheta = Math.cos(theta);
-            double sinTheta = Math.sin(theta);
-
-            // --- 3. デカルト座標へのオフセット加算と進行方向の決定 ---
-            double dirX = forward.getX() + right.getX() * (r * cosTheta) + up.getX() * (r * sinTheta);
-            double dirY = forward.getY() + right.getY() * (r * cosTheta) + up.getY() * (r * sinTheta);
-            double dirZ = forward.getZ() + right.getZ() * (r * cosTheta) + up.getZ() * (r * sinTheta);
-
-            Vector pelletDirection = new Vector(dirX, dirY, dirZ).normalize();
-
-            // --- 4. HitScan処理 ---
             RayTraceResult blockResult = world.rayTraceBlocks(
                     eyeLocation,
                     pelletDirection,
@@ -126,14 +152,17 @@ public class ShotgunPolarDispersion {
                     pelletDirection,
                     rayDistance,
                     0.1,
-                    entity -> entity != player && entity instanceof LivingEntity
+                    entity -> entity != player
+                            && entity instanceof LivingEntity living
+                            && !(living instanceof ArmorStand)
+                            && !living.isDead()
             );
 
             if (entityResult != null && entityResult.getHitEntity() instanceof LivingEntity target) {
                 hitLocation = entityResult.getHitPosition().toLocation(world);
 
                 double distance = eyeLocation.distance(hitLocation);
-                double finalDamage = calculateFalloffDamage(baseDamage, distance, maxRange);
+                double finalDamage = calculateFalloffDamage(baseDamage, distance, maxRange, falloffEnabled, falloffRate);
 
                 double hitHeight = hitLocation.getY() - target.getLocation().getY();
                 boolean isHeadshot = hitHeight >= target.getEyeHeight() * 0.75;
@@ -172,10 +201,25 @@ public class ShotgunPolarDispersion {
 
     /**
      * 距離減衰後のダメージを計算する
+     * @param baseDamage 基本ダメージ
+     * @param distance ヒット距離
+     * @param maxRange 最大射程
+     * @param falloffEnabled 減衰有効フラグ
+     * @param falloffRate 減衰率 (0.0〜1.0)
+     * @return 減衰後ダメージ（最低1.0）
      */
-    private static double calculateFalloffDamage(double baseDamage, double distance, double maxRange) {
-        double ratio = Math.min(distance / maxRange, 1.0);
-        double damage = baseDamage * (1.0 - ratio * 0.5);
+    public static double calculateFalloffDamage(
+            double baseDamage,
+            double distance,
+            double maxRange,
+            boolean falloffEnabled,
+            double falloffRate) {
+        if (!falloffEnabled || maxRange <= 0.0) {
+            return baseDamage;
+        }
+        double clampedRate = Math.max(0.0, Math.min(1.0, falloffRate));
+        double ratio = Math.max(0.0, Math.min(distance / maxRange, 1.0));
+        double damage = baseDamage * (1.0 - ratio * clampedRate);
         return Math.max(damage, 1.0);
     }
 }

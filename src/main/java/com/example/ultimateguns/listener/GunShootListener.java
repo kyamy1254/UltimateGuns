@@ -3,21 +3,30 @@ package com.example.ultimateguns.listener;
 import com.example.ultimateguns.UltimateGuns;
 import com.example.ultimateguns.gun.GunData;
 import com.example.ultimateguns.gun.GunType;
+import com.example.ultimateguns.physics.ShotgunPolarDispersion;
 import com.example.ultimateguns.util.MessageUtil;
 import com.example.ultimateguns.util.ParticleUtil;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Arrow;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -32,7 +41,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 右クリックで銃を発砲するリスナー (HitScan / RayTrace 方式)
+ * 右クリックで銃を発砲するリスナー (HitScan / RayTrace / Projectile 方式)
  */
 public class GunShootListener implements Listener {
 
@@ -40,9 +49,67 @@ public class GunShootListener implements Listener {
     private final Map<UUID, Long> lastRightClickTime = new ConcurrentHashMap<>();
     private final Map<UUID, BukkitTask> autoFireTasks = new ConcurrentHashMap<>();
     private final Set<UUID> activeGunDamage = ConcurrentHashMap.newKeySet();
+    private final Set<Item> activeGrenades = ConcurrentHashMap.newKeySet();
 
     public GunShootListener(UltimateGuns plugin) {
         this.plugin = plugin;
+    }
+
+    /**
+     * プレイヤー退出時に連射タスクを停止・クリーンアップする
+     */
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        cleanupPlayer(event.getPlayer().getUniqueId());
+    }
+
+    /**
+     * 指定プレイヤーの連射タスクと記録をクリーンアップする
+     */
+    public void cleanupPlayer(UUID uuid) {
+        cancelAutoFire(uuid);
+        activeGunDamage.remove(uuid);
+    }
+
+    /**
+     * プラグイン無効化時に全連射タスクおよび残存グレネードエンティティをクリーンアップする
+     */
+    public void cleanupAll() {
+        for (BukkitTask task : autoFireTasks.values()) {
+            if (task != null) {
+                task.cancel();
+            }
+        }
+        autoFireTasks.clear();
+        lastRightClickTime.clear();
+        activeGunDamage.clear();
+
+        for (Item grenade : activeGrenades) {
+            if (grenade != null && !grenade.isDead()) {
+                grenade.remove();
+            }
+        }
+        activeGrenades.clear();
+    }
+
+    /**
+     * 銃アイテムがバニラのクロスボウとして矢を発射するのを完全に防止する（オフハンド持ち悪用対策）
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityShootBow(EntityShootBowEvent event) {
+        if (plugin.getGunItem().isGun(event.getBow())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /**
+     * 飛翔中のグレネード弾がホッパー等に吸い込まれるのを防止する
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHopperPickup(InventoryPickupItemEvent event) {
+        if (activeGrenades.contains(event.getItem())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -61,14 +128,23 @@ public class GunShootListener implements Listener {
 
     @EventHandler
     public void onPlayerInteract(PlayerInteractEvent event) {
-        // オフハンドのイベントは無視
-        if (event.getHand() == EquipmentSlot.OFF_HAND) return;
+        Player player = event.getPlayer();
+
+        // オフハンドでの右クリック時、銃または弾薬が関係していればバニラ動作をキャンセルして終了
+        if (event.getHand() == EquipmentSlot.OFF_HAND) {
+            ItemStack offHand = player.getInventory().getItemInOffHand();
+            ItemStack mainHand = player.getInventory().getItemInMainHand();
+            if (plugin.getGunItem().isGun(offHand) || plugin.getGunItem().isAmmo(offHand)
+                    || plugin.getGunItem().isGun(mainHand) || plugin.getGunItem().isAmmo(mainHand)) {
+                event.setCancelled(true);
+            }
+            return;
+        }
 
         // 右クリックのみ処理
         Action action = event.getAction();
         if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
 
-        Player player = event.getPlayer();
         ItemStack item = player.getInventory().getItemInMainHand();
 
         // 銃を持っているか確認
@@ -100,7 +176,6 @@ public class GunShootListener implements Listener {
 
         // リロード中チェック (今手に持っている銃種がリロード中か確認する)
         if (plugin.getReloadManager().isReloading(player.getUniqueId(), gunType)) {
-            // インクリメンタルリロードで現在すでに装填済みの弾がある場合は、リロードを中断して即座に射撃を許可する
             int currentAmmo = plugin.getGunItem().getAmmoCount(item);
             if (data.isIncrementalReload() && currentAmmo > 0) {
                 plugin.getReloadManager().cancelReload(player.getUniqueId(), gunType);
@@ -119,7 +194,6 @@ public class GunShootListener implements Listener {
         int ammoCount = plugin.getGunItem().getAmmoCount(item);
         if (ammoCount <= 0) {
             MessageUtil.sendActionBar(player, "&c⚠ 弾切れ！ &7[ &eShift+右クリック &7でリロード ]");
-            // 空撃ち音
             player.playSound(player.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
             return;
         }
@@ -197,7 +271,7 @@ public class GunShootListener implements Listener {
     }
 
     /**
-     * 実際の発砲処理（HitScan 方式）
+     * 実際の発砲処理
      */
     private void shoot(Player player, ItemStack gunItem, GunType gunType, GunData data, int ammoCount) {
         // クールダウン設定
@@ -212,9 +286,10 @@ public class GunShootListener implements Listener {
                     Player p = plugin.getServer().getPlayer(playerUuid);
                     if (p != null && p.isOnline() && !plugin.getCooldownManager().isOnCooldown(playerUuid)) {
                         String soundName = plugin.getConfig().getString("effects.cooldown-finish-sound", "BLOCK_LEVER_CLICK");
-                        try {
-                            p.playSound(p.getLocation(), Sound.valueOf(soundName), 1.0f, 1.3f);
-                        } catch (IllegalArgumentException ignored) {}
+                        Sound finishSound = ParticleUtil.resolveSound(soundName);
+                        if (finishSound != null) {
+                            p.playSound(p.getLocation(), finishSound, 1.0f, 1.3f);
+                        }
                     }
                 }
             }.runTaskLater(plugin, data.getCooldownTicks());
@@ -223,7 +298,7 @@ public class GunShootListener implements Listener {
         // 弾数を減らす
         plugin.getGunItem().setAmmoCount(gunItem, ammoCount - data.getAmmoPerShot());
 
-        // 発砲サウンド再生
+        // 発砲サウンド・設定パーティクル再生
         float volume = (float) plugin.getConfig().getDouble("effects.shoot-volume", 1.0);
         float pitch  = (float) plugin.getConfig().getDouble("effects.shoot-pitch", 1.0);
         ParticleUtil.playShootEffect(player, data.getSoundShoot(), data.getParticleShoot(), volume, pitch, plugin.getLogger());
@@ -232,14 +307,17 @@ public class GunShootListener implements Listener {
         Location muzzleLocation = ParticleUtil.getRightHandMuzzleLocation(player);
         ParticleUtil.playMuzzleFlash(muzzleLocation, plugin.getLogger());
 
-        // 立ち止まり時（地上かつ水平移動速度がほぼゼロ）またはスニーク中の場合はADS扱いにし、動的スプレッドを算出
-        boolean isMoving = player.getVelocity().clone().setY(0).lengthSquared() > 0.0001;
+        // 立ち止まり時またはスニーク中の場合はADS扱いにし、動的スプレッドを算出
+        boolean isMoving = plugin.getWeaponSpreadManager().isMovingHorizontally(player);
         boolean isAds = (player.isOnGround() && !isMoving) || (player.isSneaking() && !plugin.getReloadManager().isReloading(player.getUniqueId(), gunType));
         double finalSpread = plugin.getWeaponSpreadManager().calculateFinalSpread(player, isAds, data);
 
-        // HitScan: ショットガンの場合は極座標サンプリング分散処理へ移譲、それ以外は動的スプレッドを適用してHitScanを実行
+        boolean falloffEnabled = plugin.getConfig().getBoolean("damage.falloff-enabled", true);
+        double falloffRate = plugin.getConfig().getDouble("damage.falloff-rate", 0.5);
+
+        // 発砲方式の分岐
         if (gunType == GunType.SHOTGUN) {
-            com.example.ultimateguns.physics.ShotgunPolarDispersion.shootShotgun(player, data, muzzleLocation, finalSpread, activeGunDamage);
+            ShotgunPolarDispersion.shootShotgun(player, data, muzzleLocation, finalSpread, activeGunDamage, falloffEnabled, falloffRate);
         } else if (gunType == GunType.RPG7) {
             shootRpgProjectile(player, data, muzzleLocation, finalSpread);
         } else if (gunType == GunType.GRENADE_LAUNCHER) {
@@ -251,20 +329,19 @@ public class GunShootListener implements Listener {
             }
         }
 
-        // 反動（リコイル）適用: アンチチート安全な物理ノックバックおよびオプションのカメラ視点移動
+        // 反動（リコイル）適用
         if (data.getRecoilPitch() > 0 || data.getRecoilYaw() > 0) {
-            // 1. アンチチートに誤検知されない物理ノックバック反動 (デフォルト true)
-            // 空中（ジャンプ・落下中）での発砲時は移動がガクガクになる現象（ラバーバンド・アンチチート競合）を防ぐため地上時のみ適用
-            if (plugin.getConfig().getBoolean("effects.enable-knockback-recoil", true) && player.isOnGround()) {
+            // 1. 物理ノックバック反動 (デフォルト false、config.ymlに準拠)
+            if (plugin.getConfig().getBoolean("effects.enable-knockback-recoil", false) && player.isOnGround()) {
                 double strength = plugin.getConfig().getDouble("effects.knockback-recoil-strength", 0.08) * (data.getRecoilPitch() / 2.0);
                 if (strength > 0) {
                     Vector recoilVec = player.getEyeLocation().getDirection().clone().multiply(-strength);
-                    recoilVec.setY(recoilVec.getY() * 0.5); // 上下の過度な跳ね上がりを抑える
+                    recoilVec.setY(recoilVec.getY() * 0.5);
                     player.setVelocity(player.getVelocity().add(recoilVec));
                 }
             }
 
-            // 2. カメラ視点移動の反動 (アンチチートで誤検知される場合があるためデフォルト false)
+            // 2. カメラ視点移動の反動 (デフォルト false)
             if (plugin.getConfig().getBoolean("effects.enable-camera-recoil", false)) {
                 float newPitch = player.getLocation().getPitch() - data.getRecoilPitch();
                 float yawDelta = (float) ((Math.random() - 0.5) * 2.0 * data.getRecoilYaw());
@@ -278,11 +355,10 @@ public class GunShootListener implements Listener {
             plugin.getReloadManager().startReload(player, gunType, gunItem);
         } else if (gunType == GunType.SHOTGUN) {
             // ショットガンのポンプアクション（コッキング）演出
-            // 発砲直後から次の弾の準備完了までのクールダウン期間は、テクスチャを2（custom-model-data-empty: shotgun_2）に差し替える
             if (data.getCustomModelDataEmpty() > 0) {
                 ItemMeta meta = gunItem.getItemMeta();
                 if (meta != null) {
-                    meta.setCustomModelData(data.getCustomModelDataEmpty());
+                    plugin.getGunItem().applyCustomModelData(meta, data.getCustomModelDataEmpty());
                     gunItem.setItemMeta(meta);
                 }
             }
@@ -290,7 +366,6 @@ public class GunShootListener implements Listener {
             long cdTicks = data.getCooldownTicks();
             UUID playerUuid = player.getUniqueId();
 
-            // 「ガシャ」という軽めのコッキング音（オープン・クローズ2段階）をクールダウン期間に再生
             long soundOpenTick = Math.max(1, cdTicks / 3);
             long soundCloseTick = Math.max(2, (cdTicks * 2) / 3);
 
@@ -299,10 +374,8 @@ public class GunShootListener implements Listener {
                 public void run() {
                     Player p = plugin.getServer().getPlayer(playerUuid);
                     if (p != null && p.isOnline()) {
-                        try {
-                            p.playSound(p.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.7f, 1.4f);
-                            p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 0.6f, 1.2f);
-                        } catch (Exception ignored) {}
+                        p.playSound(p.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.7f, 1.4f);
+                        p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 0.6f, 1.2f);
                     }
                 }
             }.runTaskLater(plugin, soundOpenTick);
@@ -312,14 +385,12 @@ public class GunShootListener implements Listener {
                 public void run() {
                     Player p = plugin.getServer().getPlayer(playerUuid);
                     if (p != null && p.isOnline()) {
-                        try {
-                            p.playSound(p.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.7f, 1.3f);
-                        } catch (Exception ignored) {}
+                        p.playSound(p.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.7f, 1.3f);
                     }
                 }
             }.runTaskLater(plugin, soundCloseTick);
 
-            // 次の弾の準備完了時（クールダウン完了時）にテクスチャを1（通常モデル）へ戻す
+            // 次の弾の準備完了時に通常モデルへ戻す
             new BukkitRunnable() {
                 @Override
                 public void run() {
@@ -331,8 +402,8 @@ public class GunShootListener implements Listener {
                                     int currentAmmo = plugin.getGunItem().getAmmoCount(item);
                                     if (currentAmmo > 0 && data.getCustomModelData() > 0) {
                                         ItemMeta meta = item.getItemMeta();
-                                        if (meta != null && (!meta.hasCustomModelData() || meta.getCustomModelData() != data.getCustomModelData())) {
-                                            meta.setCustomModelData(data.getCustomModelData());
+                                        if (meta != null && plugin.getGunItem().getCustomModelDataValue(meta) != data.getCustomModelData()) {
+                                            plugin.getGunItem().applyCustomModelData(meta, data.getCustomModelData());
                                             item.setItemMeta(meta);
                                         }
                                     }
@@ -346,18 +417,22 @@ public class GunShootListener implements Listener {
     }
 
     /**
-     * RayTrace による HitScan 判定。
-     * 右側の銃口位置からの高視認性弾道を描画し、ヘッドショットや距離減衰判定を行う。
+     * 有効な射撃ターゲット（防具立て・死亡済み・発砲者自身を除外）かどうかを判定する
      */
-    private void performHitScan(Player player, GunData data, Location muzzleLocation) {
-        performHitScan(player, data, muzzleLocation, data.getSpread());
+    private boolean isValidLivingTarget(Entity entity, Player shooter) {
+        return entity != shooter
+                && entity instanceof LivingEntity living
+                && !(living instanceof ArmorStand)
+                && !living.isDead();
     }
 
+    /**
+     * RayTrace による HitScan 判定
+     */
     private void performHitScan(Player player, GunData data, Location muzzleLocation, double spread) {
         Location eyeLocation = player.getEyeLocation();
         Vector direction = eyeLocation.getDirection().clone();
 
-        // スプレッド（拡散）を方向ベクトルに適用
         if (spread > 0) {
             direction.add(new Vector(
                     (Math.random() - 0.5) * spread * 2.0,
@@ -366,7 +441,6 @@ public class GunShootListener implements Listener {
             )).normalize();
         }
 
-        // RayTrace 実行（自分自身は除外・流体は無視・ヒットボックスサイズ 0.1）
         RayTraceResult result = player.getWorld().rayTrace(
                 eyeLocation,
                 direction,
@@ -374,11 +448,10 @@ public class GunShootListener implements Listener {
                 FluidCollisionMode.NEVER,
                 false,
                 0.1,
-                entity -> entity != player && entity instanceof LivingEntity
+                entity -> isValidLivingTarget(entity, player)
         );
 
         if (result == null) {
-            // どこにも当たらなかった場合でも弾道を描画
             Location endLoc = muzzleLocation.clone().add(direction.clone().multiply(data.getRange()));
             ParticleUtil.playBulletTrail(muzzleLocation, endLoc);
             return;
@@ -387,11 +460,9 @@ public class GunShootListener implements Listener {
         if (result.getHitEntity() instanceof LivingEntity target) {
             Location hitLocation = result.getHitPosition().toLocation(player.getWorld());
 
-            // 距離減衰ダメージ計算
             double distance = eyeLocation.distance(hitLocation);
             double finalDamage = calculateFalloffDamage(data.getDamage(), distance, data.getRange());
 
-            // ヘッドショット判定（ヒット位置のY座標が、ターゲットの足元から目の高さ75%以上の位置か）
             double hitHeight = hitLocation.getY() - target.getLocation().getY();
             boolean isHeadshot = hitHeight >= target.getEyeHeight() * 0.75;
 
@@ -403,12 +474,9 @@ public class GunShootListener implements Listener {
                 ParticleUtil.playEntityHitEffect(hitLocation);
             }
 
-            // ダメージ適用（ショットガン散弾やSMG連射がバニラの無敵時間で無効化されないようリセット）
             target.setNoDamageTicks(0);
             target.setKiller(player);
 
-            // 銃射撃としての正確なダメージ適用とインジケーター（RascraftPluginPacks連携）を両立するため、
-            // 攻撃元プレイヤーから直接ダメージを適用しつつ、近接殴りキャンセル判定をスキップさせる
             try {
                 activeGunDamage.add(player.getUniqueId());
                 target.damage(finalDamage, player);
@@ -417,12 +485,9 @@ public class GunShootListener implements Listener {
             }
 
             target.setNoDamageTicks(0);
-
-            // 弾道描画
             ParticleUtil.playBulletTrail(muzzleLocation, hitLocation);
 
         } else if (result.getHitBlock() != null) {
-            // ブロックヒットエフェクト
             Location blockHit = result.getHitPosition().toLocation(player.getWorld());
             ParticleUtil.playHitEffect(blockHit);
             ParticleUtil.playBulletTrail(muzzleLocation, blockHit);
@@ -430,13 +495,9 @@ public class GunShootListener implements Listener {
     }
 
     private double calculateFalloffDamage(double baseDamage, double distance, double maxRange) {
-        if (!plugin.getConfig().getBoolean("damage.falloff-enabled", true)) {
-            return baseDamage;
-        }
+        boolean falloffEnabled = plugin.getConfig().getBoolean("damage.falloff-enabled", true);
         double falloffRate = plugin.getConfig().getDouble("damage.falloff-rate", 0.5);
-        double ratio = Math.min(distance / maxRange, 1.0);
-        double damage = baseDamage * (1.0 - ratio * falloffRate);
-        return Math.max(damage, 1.0);
+        return ShotgunPolarDispersion.calculateFalloffDamage(baseDamage, distance, maxRange, falloffEnabled, falloffRate);
     }
 
     private void shootRpgProjectile(Player player, GunData data, Location muzzleLocation, double spread) {
@@ -458,7 +519,7 @@ public class GunShootListener implements Listener {
             int ticks = 0;
             @Override
             public void run() {
-                if (ticks++ > (int)(data.getRange() / speed) || !currentLocation.getChunk().isLoaded()) {
+                if (ticks++ > (int) (data.getRange() / speed) || !currentLocation.getChunk().isLoaded()) {
                     this.cancel();
                     return;
                 }
@@ -466,7 +527,7 @@ public class GunShootListener implements Listener {
                 Vector step = direction.clone().multiply(speed);
                 RayTraceResult result = player.getWorld().rayTrace(
                         currentLocation, direction, speed, FluidCollisionMode.NEVER, false, 0.2,
-                        entity -> entity != player && entity instanceof LivingEntity
+                        entity -> isValidLivingTarget(entity, player)
                 );
 
                 if (result != null) {
@@ -477,32 +538,68 @@ public class GunShootListener implements Listener {
                 }
 
                 currentLocation.add(step);
-                org.bukkit.Particle.DustOptions dust = new org.bukkit.Particle.DustOptions(org.bukkit.Color.WHITE, 1.5f);
-                player.getWorld().spawnParticle(org.bukkit.Particle.DUST, currentLocation, 5, 0.1, 0.1, 0.1, 0.0, dust);
+                Particle.DustOptions dust = new Particle.DustOptions(Color.WHITE, 1.5f);
+                player.getWorld().spawnParticle(Particle.DUST, currentLocation, 5, 0.1, 0.1, 0.1, 0.0, dust);
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
+    /**
+     * 爆発エフェクトと壁貫通防止付きの線形減衰ダメージを与える
+     */
     private void createExplosion(Location loc, Player player, double damage) {
-        loc.getWorld().spawnParticle(org.bukkit.Particle.EXPLOSION_EMITTER, loc, 1);
-        loc.getWorld().playSound(loc, org.bukkit.Sound.ENTITY_GENERIC_EXPLODE, 4.0f, 1.0f);
-        
+        World world = loc.getWorld();
+        if (world == null) return;
+
+        world.spawnParticle(Particle.EXPLOSION_EMITTER, loc, 1);
+        world.playSound(loc, Sound.ENTITY_GENERIC_EXPLODE, 4.0f, 1.0f);
+
+        Location origin = loc.clone().add(0, 0.2, 0);
         double radius = 4.0;
-        for (org.bukkit.entity.Entity entity : loc.getWorld().getNearbyEntities(loc, radius, radius, radius)) {
-            if (entity instanceof LivingEntity) {
-                LivingEntity target = (LivingEntity) entity;
-                double distance = target.getLocation().distance(loc);
-                double falloffDamage = damage * (1.0 - (distance / radius));
-                if (falloffDamage > 0) {
-                    try {
-                        activeGunDamage.add(player.getUniqueId());
-                        target.damage(falloffDamage, player);
-                    } finally {
-                        activeGunDamage.remove(player.getUniqueId());
-                    }
+        for (Entity entity : world.getNearbyEntities(loc, radius, radius, radius)) {
+            if (!(entity instanceof LivingEntity target) || target instanceof ArmorStand || target.isDead()) {
+                continue;
+            }
+            Location targetBody = target.getLocation().add(0, target.getHeight() * 0.5, 0);
+            Location targetEye = target.getEyeLocation();
+
+            // 爆心地から目線・胴体中心の両方が不透過ブロックに遮られている場合は壁貫通ダメージを防ぐ
+            if (isExplosionOccluded(world, origin, targetBody) && isExplosionOccluded(world, origin, targetEye)) {
+                continue;
+            }
+
+            double distance = targetBody.distance(loc);
+            if (distance >= radius) continue;
+
+            double falloffDamage = damage * (1.0 - (distance / radius));
+            if (falloffDamage > 0) {
+                try {
+                    activeGunDamage.add(player.getUniqueId());
+                    target.damage(falloffDamage, player);
+                } finally {
+                    activeGunDamage.remove(player.getUniqueId());
                 }
             }
         }
+    }
+
+    /**
+     * 爆心地から対象ポイントまでの間に不透過ブロックがあるか判定する
+     */
+    private boolean isExplosionOccluded(World world, Location origin, Location targetPoint) {
+        Vector toTarget = targetPoint.toVector().subtract(origin.toVector());
+        double dist = toTarget.length();
+        if (dist <= 0.05) {
+            return false;
+        }
+        RayTraceResult blockHit = world.rayTraceBlocks(
+                origin,
+                toTarget.normalize(),
+                dist,
+                FluidCollisionMode.NEVER,
+                true
+        );
+        return blockHit != null && blockHit.getHitBlock() != null;
     }
 
     private void shootGrenadeProjectile(Player player, GunData data, Location muzzleLocation, double spread) {
@@ -517,11 +614,13 @@ public class GunShootListener implements Listener {
             )).normalize();
         }
 
-        org.bukkit.inventory.ItemStack grenadeBlock = new org.bukkit.inventory.ItemStack(org.bukkit.Material.BLACK_CONCRETE);
-        org.bukkit.entity.Item grenadeItem = player.getWorld().dropItem(muzzleLocation, grenadeBlock);
+        ItemStack grenadeBlock = new ItemStack(org.bukkit.Material.BLACK_CONCRETE);
+        Item grenadeItem = player.getWorld().dropItem(muzzleLocation, grenadeBlock);
         grenadeItem.setVelocity(direction.multiply(data.getProjectileSpeed() * 2.0));
         grenadeItem.setPickupDelay(Integer.MAX_VALUE);
+        grenadeItem.setCanMobPickup(false);
         grenadeItem.setOwner(player.getUniqueId());
+        activeGrenades.add(grenadeItem);
 
         new BukkitRunnable() {
             int ticks = 0;
@@ -532,13 +631,14 @@ public class GunShootListener implements Listener {
                         createExplosion(grenadeItem.getLocation(), player, data.getDamage());
                         grenadeItem.remove();
                     }
+                    activeGrenades.remove(grenadeItem);
                     this.cancel();
                     return;
                 }
 
                 boolean hit = false;
-                for (org.bukkit.entity.Entity e : grenadeItem.getNearbyEntities(0.6, 0.6, 0.6)) {
-                    if (e instanceof LivingEntity) {
+                for (Entity e : grenadeItem.getNearbyEntities(0.6, 0.6, 0.6)) {
+                    if (e instanceof LivingEntity living && !(living instanceof ArmorStand) && !living.isDead()) {
                         if (e.equals(player) && ticks < 5) continue;
                         hit = true;
                         break;
@@ -548,9 +648,10 @@ public class GunShootListener implements Listener {
                 if (hit) {
                     createExplosion(grenadeItem.getLocation(), player, data.getDamage());
                     grenadeItem.remove();
+                    activeGrenades.remove(grenadeItem);
                     this.cancel();
                 } else {
-                    player.getWorld().spawnParticle(org.bukkit.Particle.CAMPFIRE_COSY_SMOKE, grenadeItem.getLocation(), 1, 0, 0, 0, 0);
+                    player.getWorld().spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, grenadeItem.getLocation(), 1, 0, 0, 0, 0);
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);

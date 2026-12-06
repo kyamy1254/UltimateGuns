@@ -1,4 +1,4 @@
-{
+﻿{
 	"format_version": "1.21.11",
 	"credit": "Made with Blockbench",
 	"textures": {
@@ -443,37 +443,32 @@
 	],
 	"display": {
 		"thirdperson_righthand": {
-			"rotation": [-45, -90, 0],
-			"translation": [0, 0, -3.75],
-			"scale": [1.5, 1.5, 1.5]
+			"rotation": [-45, -110, 0],
+			"translation": [-1.5, 0, -4.25],
+			"scale": [1.5, 1.5, 2.5]
 		},
 		"thirdperson_lefthand": {
-			"rotation": [-45, 90, 0],
-			"translation": [0, 0, -3],
-			"scale": [1.5, 1.5, 1.5]
+			"rotation": [-45, 70, 0],
+			"translation": [2.75, 0, -4.25],
+			"scale": [1.5, 1.5, 2]
 		},
 		"firstperson_righthand": {
-			"rotation": [-39, -85, 0],
-			"translation": [3.25, 2, -0.75],
-			"scale": [1, 1, 2]
+			"rotation": [0, -90, 40],
+			"translation": [12.5, 1.75, -3],
+			"scale": [1.5, 1.5, 2.5]
 		},
 		"firstperson_lefthand": {
-			"rotation": [-45, 90, 0],
-			"translation": [2.75, 3, 0],
-			"scale": [1, 1, 2]
-		},
-		"fixed": {
-			"scale": [1, 1, 1.5]
-		},
-		"gui": {
-			"rotation": [30, -135, 0],
-			"translation": [0, 0, 0],
-			"scale": [0.625, 0.625, 0.625]
+			"rotation": [0, 90, -40],
+			"translation": [16.25, 1.75, -3],
+			"scale": [1.5, 1.5, 2.5]
 		},
 		"ground": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 0],
-			"scale": [0.5, 0.5, 0.5]
+			"translation": [0, 0, 2.25],
+			"scale": [1.5, 1.5, 2.5]
+		},
+		"fixed": {
+			"translation": [0, 0, 2.5],
+			"scale": [1.25, 1.25, 2.5]
 		}
 	},
 	"groups": [

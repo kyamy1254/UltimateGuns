@@ -148,4 +148,21 @@ public class AmmoManager {
         consumeInventoryAmmo(player, ammoType, toConsume);
         return currentAmmo + toConsume;
     }
+
+    /**
+     * アイテムをプレイヤーのインベントリに付与し、入りきらない分は足元にドロップする
+     * @param player 対象プレイヤー
+     * @param item 付与するアイテム
+     */
+    public static void giveOrDrop(Player player, ItemStack item) {
+        if (player == null || item == null || item.getType().isAir() || item.getAmount() <= 0) {
+            return;
+        }
+        java.util.Map<Integer, ItemStack> leftover = player.getInventory().addItem(item);
+        if (!leftover.isEmpty()) {
+            for (ItemStack drop : leftover.values()) {
+                player.getWorld().dropItemNaturally(player.getLocation(), drop);
+            }
+        }
+    }
 }
