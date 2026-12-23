@@ -19,7 +19,9 @@ public enum AmmoType {
     /** RPG用弾薬 */
     RPG_AMMO("RPG_AMMO"),
     /** グレネードランチャー用弾薬 */
-    GRENADE_AMMO("GRENADE_AMMO");
+    GRENADE_AMMO("GRENADE_AMMO"),
+    /** .577 紙薬莢 (M1861エンフィールド銃用ミニエー弾) */
+    BULLET_577("BULLET_577");
 
     /** config.yml のキー名 */
     private final String configKey;

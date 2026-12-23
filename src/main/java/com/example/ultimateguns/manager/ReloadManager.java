@@ -52,6 +52,14 @@ public class ReloadManager {
         if (data == null) return null;
 
         if (data.gunData.isIncrementalReload()) {
+            // 単発銃（M1861エンフィールド・RPG-7等）は経過時間ベースの滑らかな進捗バーを表示する
+            if (data.gunData.getMagazineSize() <= 1) {
+                long elapsedMs = System.currentTimeMillis() - data.startTimeMs;
+                long totalMs = Math.max(50L, (long) data.totalTicks * 50L);
+                double ratio = Math.min(1.0, (double) elapsedMs / totalMs);
+                double remainingSec = Math.max(0.0, (totalMs - elapsedMs) / 1000.0);
+                return new ReloadProgress(false, ratio, remainingSec);
+            }
             int current = plugin.getGunItem().getAmmoCount(data.item);
             double ratio = (double) current / Math.max(1, data.gunData.getMagazineSize());
             return new ReloadProgress(true, ratio, 0.0);
@@ -329,6 +337,7 @@ public class ReloadManager {
         final GunType gunType;
         final GunData gunData;
         final int totalTicks;
+        final long startTimeMs;
         int elapsedTicks;
         BukkitTask task;
 
@@ -338,6 +347,7 @@ public class ReloadManager {
             this.gunType = type;
             this.gunData = data;
             this.totalTicks = totalTicks;
+            this.startTimeMs = System.currentTimeMillis();
         }
     }
 }

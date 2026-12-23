@@ -27,7 +27,7 @@ import java.nio.file.StandardCopyOption;
  */
 public class UltimateGuns extends JavaPlugin {
 
-    private static final int CURRENT_CONFIG_VERSION = 8;
+    private static final int CURRENT_CONFIG_VERSION = 9;
 
     private GunManager gunManager;
     private GunItem gunItem;

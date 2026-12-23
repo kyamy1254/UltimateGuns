@@ -21,6 +21,7 @@ public class RecipeManager {
     private final NamespacedKey keyShotgunBirdshot;
     private final NamespacedKey keyBullet9mm;
     private final NamespacedKey keyBullet50bmg;
+    private final NamespacedKey keyBullet577;
 
     public RecipeManager(UltimateGuns plugin) {
         this.plugin = plugin;
@@ -30,6 +31,7 @@ public class RecipeManager {
         this.keyShotgunBirdshot = new NamespacedKey(plugin, "shotgun_birdshot");
         this.keyBullet9mm = new NamespacedKey(plugin, "bullet_9mm");
         this.keyBullet50bmg = new NamespacedKey(plugin, "bullet_50bmg");
+        this.keyBullet577 = new NamespacedKey(plugin, "bullet_577");
     }
 
     /**
@@ -117,6 +119,18 @@ public class RecipeManager {
             plugin.getLogger().warning(".50 BMG弾レシピの登録に失敗しました: " + e.getMessage());
         }
 
+        // 7. .577 紙薬莢（ミニエー弾） x8 (鉄インゴット x2 + 火薬 x3 + 紙 x2)
+        try {
+            ItemStack bullet577 = plugin.getGunItem().createAmmo(AmmoType.BULLET_577, 8);
+            ShapelessRecipe recipe577 = new ShapelessRecipe(keyBullet577, bullet577);
+            recipe577.addIngredient(2, Material.IRON_INGOT);
+            recipe577.addIngredient(3, Material.GUNPOWDER);
+            recipe577.addIngredient(2, Material.PAPER);
+            Bukkit.addRecipe(recipe577);
+        } catch (Exception e) {
+            plugin.getLogger().warning(".577 紙薬莢レシピの登録に失敗しました: " + e.getMessage());
+        }
+
         plugin.getLogger().info("空マガジン・各種弾丸のクラフトレシピを登録しました。");
 
         // オンライン全プレイヤーにただちにレシピを解放
@@ -135,6 +149,7 @@ public class RecipeManager {
         Bukkit.removeRecipe(keyShotgunBirdshot);
         Bukkit.removeRecipe(keyBullet9mm);
         Bukkit.removeRecipe(keyBullet50bmg);
+        Bukkit.removeRecipe(keyBullet577);
     }
 
     /**
@@ -148,7 +163,8 @@ public class RecipeManager {
                 keySniperEmpty,
                 keyShotgunBirdshot,
                 keyBullet9mm,
-                keyBullet50bmg
+                keyBullet50bmg,
+                keyBullet577
         );
         player.discoverRecipes(keys);
     }

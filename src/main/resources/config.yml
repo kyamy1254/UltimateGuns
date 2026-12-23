@@ -3,7 +3,7 @@
 # ========================================
 
 # 設定ファイルバージョン（自動更新用）
-config-version: 8
+config-version: 9
 
 # メッセージプレフィックス
 prefix: "&8[&6UltimateGuns&8]&r"
@@ -223,6 +223,42 @@ guns:
       - "&e右クリック&7で発砲"
       - "&eFキー&7でリロード"
 
+  enfield_m1861:
+    display-name: "&6M1861 エンフィールド銃 &7(M1861 Enfield)"
+    damage: 14.0
+    cooldown-ticks: 20
+    range: 120.0
+    ammo-type: BULLET_577
+    ammo-per-shot: 1
+    magazine-size: 1
+    reload-ticks: 70
+    spread: 0.008
+    penalty-look: 2.2
+    penalty-move: 4.5
+    penalty-sprint: 10.0
+    penalty-jump: 14.0
+    projectile-speed: 4.5
+    custom-model-data: 1007
+    custom-model-data-empty: 2007
+    custom-model-data-reload: 3007
+    recoil-pitch: 3.5
+    recoil-yaw: 0.8
+    headshot-multiplier: 2.0
+    ads-zoom-level: 2
+    incremental-reload: true
+    sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
+    particle-shoot: CAMPFIRE_COSY_SMOKE
+    lore:
+      - "&7ダメージ: &c{damage} &8(ヘッドショット x{headshot})"
+      - "&7連射速度: &4単発 (前装式)"
+      - "&7射程: &e{range}ブロック"
+      - "&7弾薬: &b.577 紙薬莢"
+      - ""
+      - "&e右クリック&7で発砲"
+      - "&eFキー&7でリロード"
+      - "&eShift&7でADS(覗き込み)"
+
 
 # 弾薬設定
 ammo:
@@ -285,6 +321,13 @@ ammo:
     custom-model-data: 1080
     lore:
       - "&7グレネードランチャー用の榴弾"
+  BULLET_577:
+    display-name: "&6.577 紙薬莢 &7(.577 Minié Cartridge)"
+    material: PAPER
+    custom-model-data: 1090
+    lore:
+      - "&7M1861 エンフィールド銃用の紙薬莢（ミニエー弾）"
+      - "&7黒色火薬と鉛弾を紙で包んだ前装銃用実包"
 
 # ダメージ設定
 damage:

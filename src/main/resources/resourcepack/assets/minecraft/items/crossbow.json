@@ -104,6 +104,19 @@
         }
       },
       {
+        "threshold": 1007,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield" }
+        }
+      },
+      {
         "threshold": 2001,
         "model": {
           "type": "minecraft:select",
@@ -182,6 +195,19 @@
         }
       },
       {
+        "threshold": 2007,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield" }
+        }
+      },
+      {
         "threshold": 3001,
         "model": {
           "type": "minecraft:select",
@@ -257,6 +283,19 @@
             { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" } }
           ],
           "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" }
+        }
+      },
+      {
+        "threshold": 3007,
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            { "when": "gui",           "model": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield_icon" } },
+            { "when": "fixed",         "model": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield_icon" } },
+            { "when": "ground",        "model": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield_icon" } }
+          ],
+          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/m1861_enfield" }
         }
       }
     ]

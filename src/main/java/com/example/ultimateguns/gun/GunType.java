@@ -15,7 +15,9 @@ public enum GunType {
     /** RPG-7 - 爆発型 */
     RPG7("rpg7", 0.1, 0.01, 3.0),
     /** グレネードランチャー - 跳弾・爆発型 */
-    GRENADE_LAUNCHER("grenade_launcher", 0.1, 0.01, 2.5);
+    GRENADE_LAUNCHER("grenade_launcher", 0.1, 0.01, 2.5),
+    /** M1861 エンフィールド銃 - 前装単発高火力型 */
+    ENFIELD_M1861("enfield_m1861", 0.008, 0.002, 2.0);
 
     /** config.yml のキー名 */
     private final String configKey;
