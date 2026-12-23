@@ -31,6 +31,7 @@ public class GunData {
     private final double penaltyMove;
     private final double penaltySprint;
     private final double penaltyJump;
+    private final int adsZoomLevel;
 
     public GunData(
             GunType type,
@@ -58,7 +59,8 @@ public class GunData {
             double penaltyLook,
             double penaltyMove,
             double penaltySprint,
-            double penaltyJump) {
+            double penaltyJump,
+            int adsZoomLevel) {
         this.type = type;
         this.displayName = displayName;
         this.damage = damage;
@@ -85,6 +87,7 @@ public class GunData {
         this.penaltyMove = penaltyMove;
         this.penaltySprint = penaltySprint;
         this.penaltyJump = penaltyJump;
+        this.adsZoomLevel = adsZoomLevel;
     }
 
     public GunType getType() { return type; }
@@ -113,4 +116,5 @@ public class GunData {
     public double getPenaltyMove() { return penaltyMove; }
     public double getPenaltySprint() { return penaltySprint; }
     public double getPenaltyJump() { return penaltyJump; }
+    public int getAdsZoomLevel() { return adsZoomLevel; }
 }

@@ -23,7 +23,7 @@ public class GunManager {
     }
 
     /**
-     * config.yml から全銃データを読み込む
+     * config.yml から全銃データを読み込む（異常値バリデーション付き）
      */
     public void loadGuns() {
         gunDataMap.clear();
@@ -47,41 +47,53 @@ public class GunManager {
                 ammoType = AmmoType.PISTOL_AMMO;
             }
 
-            // スプレッドおよび個別ペナルティの読み込み
-            double hipSpread = section.getDouble("spread", type.getBaseHipSpread());
-            double penaltyLook = section.getDouble("penalty-look", 1.2);
-            double penaltyMove = section.getDouble("penalty-move", 3.0);
-            double penaltySprint = section.getDouble("penalty-sprint", 5.5);
-            double penaltyJump = section.getDouble("penalty-jump", 8.0);
+            // 数値バリデーション（ゼロ除算や不正値によるクラッシュを防止）
+            double damage = clampDouble(section.getDouble("damage", 5.0), 0.0, 10000.0, "damage", type);
+            int cooldownTicks = clampInt(section.getInt("cooldown-ticks", 20), 1, 20 * 60, "cooldown-ticks", type);
+            double range = clampDouble(section.getDouble("range", 30.0), 1.0, 512.0, "range", type);
+            int ammoPerShot = clampInt(section.getInt("ammo-per-shot", 1), 1, 64, "ammo-per-shot", type);
+            int magazineSize = clampInt(section.getInt("magazine-size", 10), 1, 999, "magazine-size", type);
+            int reloadTicks = clampInt(section.getInt("reload-ticks", 40), 1, 20 * 60, "reload-ticks", type);
+            double hipSpread = clampDouble(section.getDouble("spread", type.getBaseHipSpread()), 0.0, 1.0, "spread", type);
+            int pellets = clampInt(section.getInt("pellets", 1), 1, 64, "pellets", type);
+            double projectileSpeed = clampDouble(section.getDouble("projectile-speed", 3.0), 0.1, 20.0, "projectile-speed", type);
+            double headshotMult = clampDouble(section.getDouble("headshot-multiplier", 1.5), 1.0, 20.0, "headshot-multiplier", type);
+            double penaltyLook = Math.max(0.0, section.getDouble("penalty-look", 1.2));
+            double penaltyMove = Math.max(0.0, section.getDouble("penalty-move", 3.0));
+            double penaltySprint = Math.max(0.0, section.getDouble("penalty-sprint", 5.5));
+            double penaltyJump = Math.max(0.0, section.getDouble("penalty-jump", 8.0));
+            int adsZoomLevel = clampInt(section.getInt("ads-zoom-level", 0), 0, 5, "ads-zoom-level", type);
+
             type.setSpreadModifiers(hipSpread, hipSpread, 1.0);
 
             GunData data = new GunData(
                     type,
                     section.getString("display-name", type.getConfigKey()),
-                    section.getDouble("damage", 5.0),
-                    section.getInt("cooldown-ticks", 20),
-                    section.getDouble("range", 30.0),
+                    damage,
+                    cooldownTicks,
+                    range,
                     ammoType,
-                    section.getInt("ammo-per-shot", 1),
-                    section.getInt("magazine-size", 10),
-                    section.getInt("reload-ticks", 40),
+                    ammoPerShot,
+                    magazineSize,
+                    reloadTicks,
                     hipSpread,
-                    section.getInt("pellets", 1),
-                    section.getDouble("projectile-speed", 3.0),
+                    pellets,
+                    projectileSpeed,
                     section.getString("sound-shoot", "ENTITY_GENERIC_EXPLODE"),
                     section.getString("sound-reload", "ITEM_ARMOR_EQUIP_IRON"),
-                    section.getString("particle-shoot", "SMOKE_LARGE"),
+                    section.getString("particle-shoot", "LARGE_SMOKE"),
                     section.getInt("custom-model-data", 0),
                     section.getInt("custom-model-data-empty", 0),
                     section.getInt("custom-model-data-reload", 0),
                     (float) section.getDouble("recoil-pitch", 0.0),
                     (float) section.getDouble("recoil-yaw", 0.0),
-                    section.getDouble("headshot-multiplier", 1.5),
+                    headshotMult,
                     section.getBoolean("incremental-reload", type == GunType.SHOTGUN),
                     penaltyLook,
                     penaltyMove,
                     penaltySprint,
-                    penaltyJump
+                    penaltyJump,
+                    adsZoomLevel
             );
 
             gunDataMap.put(type, data);
@@ -89,6 +101,24 @@ public class GunManager {
         }
 
         logger.info("合計 " + gunDataMap.size() + " 種類の銃データを読み込みました");
+    }
+
+    private int clampInt(int value, int min, int max, String field, GunType type) {
+        if (value < min || value > max) {
+            int clamped = Math.max(min, Math.min(max, value));
+            logger.warning("設定値 '" + type.getConfigKey() + "." + field + "' (" + value + ") が範囲外のため " + clamped + " に補正しました");
+            return clamped;
+        }
+        return value;
+    }
+
+    private double clampDouble(double value, double min, double max, String field, GunType type) {
+        if (Double.isNaN(value) || Double.isInfinite(value) || value < min || value > max) {
+            double clamped = Double.isNaN(value) ? min : Math.max(min, Math.min(max, value));
+            logger.warning("設定値 '" + type.getConfigKey() + "." + field + "' (" + value + ") が範囲外のため " + clamped + " に補正しました");
+            return clamped;
+        }
+        return value;
     }
 
     /**

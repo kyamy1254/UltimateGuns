@@ -10,10 +10,13 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.CrossbowMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
+import org.bukkit.inventory.meta.components.UseCooldownComponent;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 銃・弾薬アイテムの生成およびメタデータ操作ユーティリティクラス
@@ -37,6 +40,7 @@ public class GunItem {
     private final NamespacedKey ammoTypeKey;
     private final NamespacedKey magAmmoKey;
     private final NamespacedKey magMaxAmmoKey;
+    private final Map<GunType, NamespacedKey> cooldownGroupKeys = new EnumMap<>(GunType.class);
 
     public GunItem(UltimateGuns plugin) {
         this.plugin = plugin;
@@ -45,6 +49,29 @@ public class GunItem {
         this.ammoTypeKey = new NamespacedKey(plugin, AMMO_TYPE_KEY);
         this.magAmmoKey = new NamespacedKey(plugin, MAG_AMMO_KEY);
         this.magMaxAmmoKey = new NamespacedKey(plugin, MAG_MAX_AMMO_KEY);
+        for (GunType type : GunType.values()) {
+            cooldownGroupKeys.put(type, new NamespacedKey(plugin, "gun_" + type.getConfigKey()));
+        }
+    }
+
+    /**
+     * 銃種固有のUseCooldownグループキーを返す
+     * @param type 銃種
+     * @return グループキー
+     */
+    public NamespacedKey getCooldownGroupKey(GunType type) {
+        return cooldownGroupKeys.get(type);
+    }
+
+    /**
+     * 銃アイテムのUseCooldownComponentを設定する（銃種ごとの独立クールダウン表示用）
+     */
+    public void applyCooldownGroup(ItemMeta meta, GunType type, GunData data) {
+        if (meta == null || type == null || data == null) return;
+        UseCooldownComponent cooldown = meta.getUseCooldown();
+        cooldown.setCooldownGroup(getCooldownGroupKey(type));
+        cooldown.setCooldownSeconds(Math.max(0.05f, data.getCooldownTicks() / 20.0f));
+        meta.setUseCooldown(cooldown);
     }
 
     /**
@@ -85,6 +112,7 @@ public class GunItem {
 
     /**
      * 指定したGunTypeの銃アイテムを生成する
+     * 表示名は常に銃名のみ固定とし、残弾やリロード状態はアクションバーHUDへ集約する
      * @param type 銃種
      * @return 銃アイテム
      */
@@ -102,13 +130,16 @@ public class GunItem {
         // 銃本体はスタック不可にする
         meta.setMaxStackSize(1);
 
+        // 銃種固有のクールダウングループを設定
+        applyCooldownGroup(meta, type, data);
+
         // クロスボウの場合は常にチャージ状態（両手持ちエイムモーション）にする
         if (meta instanceof CrossbowMeta crossbowMeta) {
             crossbowMeta.addChargedProjectile(new ItemStack(Material.ARROW));
         }
 
-        // 表示名の設定（アイテム名に初期弾数を表示）
-        meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + data.getMagazineSize() + " &8/ &7" + data.getMagazineSize() + "&8]"));
+        // 表示名は純粋な銃名のみに固定（動的ステータスはアクションバーHUDに表示）
+        meta.displayName(toLegacyComponent(data.getDisplayName()));
 
         // CustomModelDataComponent の設定
         applyCustomModelData(meta, data.getCustomModelData());
@@ -121,7 +152,7 @@ public class GunItem {
             lore.add(toLegacyComponent(formatted));
         }
 
-        // 弾数情報を末尾に追加
+        // チェスト・インベントリ確認用の弾数情報をLore末尾に追加
         lore.add(toLegacyComponent(""));
         lore.add(toLegacyComponent("&7弾数: &f" + data.getMagazineSize() + "/" + data.getMagazineSize()));
         meta.lore(lore);
@@ -293,7 +324,8 @@ public class GunItem {
     }
 
     /**
-     * 銃アイテムの弾数を更新する
+     * 銃アイテムの弾数・Lore・モデル状態を更新する
+     * 表示名は常に銃名のみに保ち、動的状態はアクションバーHUDへ委ねる
      * @param item 銃アイテム
      * @param count 新しい弾数
      */
@@ -307,6 +339,12 @@ public class GunItem {
         if (type != null) {
             GunData data = plugin.getGunManager().getGunData(type);
             if (data != null) {
+                // 旧バージョン個体のクリーンアップを兼ねて表示名を純粋な銃名へ統一
+                meta.displayName(toLegacyComponent(data.getDisplayName()));
+                if (!meta.hasUseCooldown()) {
+                    applyCooldownGroup(meta, type, data);
+                }
+
                 List<Component> lore = meta.lore();
                 if (lore == null) {
                     lore = new ArrayList<>();
@@ -318,16 +356,11 @@ public class GunItem {
 
                 boolean isReloading = plugin.getReloadManager().isReloadingItem(item);
                 if (isReloading) {
-                    meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&6⚡ 装填中... &e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
                     applyCustomModelData(meta, data.getCustomModelDataReload());
+                } else if (count <= 0) {
+                    applyCustomModelData(meta, data.getCustomModelDataEmpty());
                 } else {
-                    if (count <= 0) {
-                        meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&c" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
-                        applyCustomModelData(meta, data.getCustomModelDataEmpty());
-                    } else {
-                        meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
-                        applyCustomModelData(meta, data.getCustomModelData());
-                    }
+                    applyCustomModelData(meta, data.getCustomModelData());
                 }
             }
         }
@@ -335,7 +368,8 @@ public class GunItem {
     }
 
     /**
-     * リロード開始/キャンセル時などにアイテム表示名とテクスチャ状態を更新する
+     * リロード開始/キャンセル時などに銃のテクスチャ状態のみを更新する
+     * （アイテム表示名は書き換えず、リロード中メッセージはアクションバーHUDで表示する）
      */
     public void setReloadingState(ItemStack item, boolean reloading) {
         if (!isGun(item)) return;
@@ -345,16 +379,19 @@ public class GunItem {
         GunData data = plugin.getGunManager().getGunData(type);
         if (data == null) return;
 
+        // 旧バージョンの [⚡ RELOADING...] 表記等が残っていた場合も純粋な銃名へ復元
+        meta.displayName(toLegacyComponent(data.getDisplayName()));
+        if (!meta.hasUseCooldown()) {
+            applyCooldownGroup(meta, type, data);
+        }
+
         if (reloading) {
-            meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&6⚡ RELOADING...&8]"));
             applyCustomModelData(meta, data.getCustomModelDataReload());
         } else {
             int count = getAmmoCount(item);
             if (count <= 0) {
-                meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&c" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
                 applyCustomModelData(meta, data.getCustomModelDataEmpty());
             } else {
-                meta.displayName(toLegacyComponent(data.getDisplayName() + " &8[&e" + count + " &8/ &7" + data.getMagazineSize() + "&8]"));
                 applyCustomModelData(meta, data.getCustomModelData());
             }
         }

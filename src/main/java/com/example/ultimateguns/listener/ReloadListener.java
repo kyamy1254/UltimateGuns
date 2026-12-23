@@ -2,12 +2,13 @@ package com.example.ultimateguns.listener;
 
 import com.example.ultimateguns.UltimateGuns;
 import com.example.ultimateguns.gun.AmmoType;
+import com.example.ultimateguns.gun.GunType;
 import com.example.ultimateguns.manager.AmmoManager;
-import com.example.ultimateguns.util.MessageUtil;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -21,7 +22,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * プレイヤー退出・死亡・持ち替え・ドロップ時のリロード管理および手元マガジンの手動弾込めを処理するリスナー
+ * Fキーによるリロード・弾込め、および退出・死亡・持ち替え・ドロップ時のリロード管理を行うリスナー
  */
 public class ReloadListener implements Listener {
 
@@ -32,7 +33,7 @@ public class ReloadListener implements Listener {
     }
 
     /**
-     * プレイヤーが退出した際にリロードタスクをキャンセルする
+     * プレイヤー退出時にリロードとクールダウンをクリアする
      */
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
@@ -41,28 +42,31 @@ public class ReloadListener implements Listener {
     }
 
     /**
-     * プレイヤー死亡時にリロードとクールダウンをキャンセルする
+     * プレイヤー死亡時にリロード・クールダウン・遅延サウンドをクリアする
      */
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
-        plugin.getReloadManager().cancelReload(event.getEntity().getUniqueId());
-        plugin.getCooldownManager().clearCooldown(event.getEntity().getUniqueId());
+        var uuid = event.getEntity().getUniqueId();
+        plugin.getReloadManager().cancelReload(uuid);
+        plugin.getCooldownManager().clearCooldown(uuid);
+        plugin.getGunShootListener().cancelDelayedEffects(uuid);
     }
 
     /**
-     * リロード中にホットバースロットを切り替えた場合はリロードを中断する
+     * ホットバースロット切替時にリロード中であれば中断し、遅延サウンドも停止する
      */
     @EventHandler(ignoreCancelled = true)
     public void onItemHeld(PlayerItemHeldEvent event) {
         Player player = event.getPlayer();
+        plugin.getGunShootListener().cancelDelayedEffects(player.getUniqueId());
         if (plugin.getReloadManager().isReloading(player.getUniqueId())) {
             plugin.getReloadManager().cancelReload(player.getUniqueId());
-            MessageUtil.sendActionBar(player, "&c✖ 持ち替えによりリロードを中断しました");
+            plugin.getHudManager().sendNotice(player, "&c✖ 持ち替えによりリロードを中断しました");
         }
     }
 
     /**
-     * リロード中の銃をドロップした場合はリロードを中断し、ドロップアイテムの表示も復元する
+     * リロード中の銃をドロップした場合はリロードを中断し、ドロップアイテムのモデル状態も復元する
      */
     @EventHandler(ignoreCancelled = true)
     public void onPlayerDropItem(PlayerDropItemEvent event) {
@@ -72,19 +76,43 @@ public class ReloadListener implements Listener {
             plugin.getReloadManager().cancelReload(player.getUniqueId());
             plugin.getGunItem().setReloadingState(dropped, false);
             event.getItemDrop().setItemStack(dropped);
-            MessageUtil.sendActionBar(player, "&c✖ ドロップによりリロードを中断しました");
+            plugin.getHudManager().sendNotice(player, "&c✖ ドロップによりリロードを中断しました");
         }
     }
 
     /**
-     * リロード中にFキーでオフハンドと入れ替えようとした場合は誤操作防止のためキャンセルする
+     * Fキー（オフハンド切替）押下時の処理：
+     * - メインハンドが銃 → オフハンド切替をキャンセルしてリロード開始
+     * - メインハンドがマガジン → オフハンド切替をキャンセルして弾込め実行
+     * - リロード中またはオフハンド側が銃 → 誤移動防止のためキャンセル
      */
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSwapHandItems(PlayerSwapHandItemsEvent event) {
         Player player = event.getPlayer();
-        if (plugin.getReloadManager().isReloading(player.getUniqueId())) {
+        ItemStack mainHand = player.getInventory().getItemInMainHand();
+        ItemStack offHand = player.getInventory().getItemInOffHand();
+
+        if (plugin.getGunItem().isGun(mainHand)) {
             event.setCancelled(true);
-            MessageUtil.sendActionBar(player, "&c⚠ リロード中はオフハンドに持ち替えられません");
+            if (!player.hasPermission("ultimateguns.use")) {
+                plugin.getHudManager().sendNotice(player, "&c✖ 銃を使用する権限がありません。");
+                return;
+            }
+            GunType gunType = plugin.getGunItem().getGunType(mainHand);
+            if (gunType != null) {
+                plugin.getReloadManager().startReload(player, gunType, mainHand);
+            }
+            return;
+        }
+
+        if (plugin.getGunItem().isMagazine(mainHand)) {
+            event.setCancelled(true);
+            refillMagazine(player, mainHand);
+            return;
+        }
+
+        if (plugin.getReloadManager().isReloading(player.getUniqueId()) || plugin.getGunItem().isGun(offHand)) {
+            event.setCancelled(true);
         }
     }
 
@@ -105,12 +133,12 @@ public class ReloadListener implements Listener {
         }
         if (involvesGun) {
             event.setCancelled(true);
-            MessageUtil.sendActionBar(player, "&c⚠ リロード中は銃を移動できません");
+            plugin.getHudManager().sendNotice(player, "&c⚠ リロード中は銃を移動できません", 800L);
         }
     }
 
     /**
-     * 手元のマガジンをShift+右クリックで弾込め（充填）する処理 (案A: 一括即時装填)
+     * 手元のマガジンを Shift+右クリック で弾込めする処理（Fキーと併用可能）
      */
     @EventHandler
     public void onMagazineRefillInteract(PlayerInteractEvent event) {
@@ -123,16 +151,22 @@ public class ReloadListener implements Listener {
 
         ItemStack item = player.getInventory().getItemInMainHand();
         if (item == null || item.getType() == Material.AIR) return;
-        if (!plugin.getGunItem().isAmmo(item) || !plugin.getGunItem().isMagazine(item)) return;
+        if (!plugin.getGunItem().isMagazine(item)) return;
 
         event.setCancelled(true);
+        refillMagazine(player, item);
+    }
 
+    /**
+     * マガジンへの弾丸一括装填処理（Fキー・Shift+右クリック共通）
+     */
+    private void refillMagazine(Player player, ItemStack item) {
         int currentAmmo = plugin.getGunItem().getMagazineAmmo(item);
         int maxAmmo = plugin.getGunItem().getMagazineMaxAmmo(item);
 
         if (currentAmmo >= maxAmmo) {
             player.playSound(player.getLocation(), Sound.BLOCK_LEVER_CLICK, 0.6f, 2.0f);
-            MessageUtil.sendActionBar(player, "&c✖ このマガジンは既に満タンです！ &7[&f " + currentAmmo + " &8/ &7" + maxAmmo + " &7]");
+            plugin.getHudManager().sendNotice(player, "&c✖ このマガジンは既に満タンです！ &7[&f " + currentAmmo + " &8/ &7" + maxAmmo + " &7]");
             return;
         }
 
@@ -154,7 +188,7 @@ public class ReloadListener implements Listener {
 
         if (available <= 0) {
             player.playSound(player.getLocation(), Sound.BLOCK_LEVER_CLICK, 0.6f, 0.5f);
-            MessageUtil.sendActionBar(player, "&c✖ インベントリに " + bulletName + " &cがありません！");
+            plugin.getHudManager().sendNotice(player, "&c✖ インベントリに " + bulletName + " &cがありません！");
             return;
         }
 
@@ -178,6 +212,6 @@ public class ReloadListener implements Listener {
 
         player.playSound(player.getLocation(), Sound.ITEM_FLINTANDSTEEL_USE, 1.0f, 1.2f);
         player.playSound(player.getLocation(), Sound.BLOCK_IRON_DOOR_CLOSE, 0.5f, 2.0f);
-        MessageUtil.sendActionBar(player, "&a✔ マガジンに弾を装填しました &7[&f " + newAmmo + " &8/ &7" + maxAmmo + " &7]");
+        plugin.getHudManager().sendNotice(player, "&a✔ マガジンに弾を装填しました &7[&f " + newAmmo + " &8/ &7" + maxAmmo + " &7]");
     }
 }

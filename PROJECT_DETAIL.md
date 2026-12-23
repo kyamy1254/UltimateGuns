@@ -27,7 +27,7 @@
   - `command/GunsCommand.java`: `/guns`（エイリアス: `/gun`, `/ug`）コマンド実装
   - `gun/`: `GunType`, `AmmoType`, `GunData`, `GunManager`, `GunItem`
   - `listener/`: `GunShootListener`, `ReloadListener`, `CraftingListener`, `RecipeUnlockListener`
-  - `manager/`: `AmmoManager`, `CooldownManager`, `ReloadManager`, `RecipeManager`
+  - `manager/`: `AmmoManager`, `CooldownManager`, `ReloadManager`, `RecipeManager`, `AdsManager`, `HudManager`
   - `physics/`: `ShotgunPolarDispersion`, `WeaponSpreadManager`
   - `util/`: `MessageUtil`, `ParticleUtil`
 - `src/main/resources/`
@@ -53,16 +53,19 @@
 - **マガジン式弾薬** (`PISTOL_AMMO`, `SNIPER_AMMO`, `SMG_AMMO`):
   - 残弾数を `PersistentDataContainer`（`mag_ammo`, `mag_max_ammo`）で保持します。
   - 残弾が1発以上入っているマガジンはスタック不可（最大1個）、空マガジンは最大64個までスタック可能です。
-  - **弾込め**: マガジンをメインハンドに持ち `Shift + 右クリック` でインベントリ内の対応弾丸（`BULLET_9MM` / `BULLET_50BMG`）を即時装填します。
+  - **弾込め**: マガジンをメインハンドに持ち `Fキー` または `Shift + 右クリック` でインベントリ内の対応弾丸（`BULLET_9MM` / `BULLET_50BMG`）を即時装填します。
   - **マガジン統合クラフト**: 作業台に同じ種類の半端なマガジンを2つ置くと、残弾を1つにまとめられます。
   - **タクティカルリロード**: 残弾が残った状態でリロードすると、抜いた旧マガジンに残弾数を記録したままインベントリへ返却します（満杯時は足元にドロップ）。
 
-### 4.3 操作・安全性・バグ対策仕様
-- **発砲**: メインハンドに銃を持って `右クリック`（オフハンド持ちでのバニラクロスボウ射撃は無効化）。
-- **リロード**: メインハンドに銃を持って `Shift + 右クリック`（残弾0時は自動開始）。リロード中にスロット切替・ドロップ・死亡した場合は安全に中断され、アイテム名・モデル・クールダウン表示が復元されます。
+### 4.3 操作・安全性・HUD仕様
+- **発砲**: メインハンドに銃を持って `右クリック`（スニーク ADS 中も射撃可能。オフハンド持ちでのバニラクロスボウ射撃は無効化）。
+- **リロード**: メインハンドに銃を持って **`Fキー`**（オフハンド切替イベントをキャンセルして開始。残弾0時は自動開始）。リロード中にスロット切替・ドロップ・死亡した場合は安全に中断され、モデルとクールダウン表示が復元されます。
+- **ADS（覗き込み）**: 銃を持って `Shift`（スニーク）すると ADS 状態になり精度が向上します。`ads-zoom-level > 0` の銃ではポーションエフェクトを使わず、Paper 26.2 の Transient `AttributeModifier`（`ultimateguns:ads_zoom`、NBT非保存）で安全な FOV ズームを適用します。
+- **アクションバー常時 HUD ＆ 静的アイテム名**: 銃本体のアイテム表示名は常に純粋な銃名のみに固定し、残弾数・予備マガジン数・ADS バッジ・リロード進捗バー・各種通知はすべてアクションバーへ集約しています（チェスト整理用として Lore 末尾の弾数表記のみ維持）。
+- **銃種別独立クールダウン**: `CooldownManager` と Paper 26.2 の `UseCooldownComponent` により、発砲クールダウンおよびリロードゲージが銃種ごとに独立しています。
 - **バニラ加工制限**: 銃本体や弾薬・マガジンは、バニラの修理クラフト・金床・砥石・エンチャント台で加工できません。
-- **ターゲット判定**: 防具立て（`ArmorStand`）や死亡済みエンティティは射撃・爆発判定から除外されます。爆発ダメージは爆心地から対象へのブロック遮蔽判定を行い、壁貫通を防止します。
-- **動的スプレッド**: `WeaponSpreadManager` により、`PlayerMoveEvent` の座標差分から水平移動を検出し、静止・スニーク・歩行・ダッシュ・空中・視点移動速度に応じた精度変化を計算します。
+- **ターゲット判定・安全性**: 防具立て（`ArmorStand`）・死亡済み・クリエイティブ／スペクテイタープレイヤーは射撃・爆発判定から除外されます。爆発ダメージは爆心地から対象へのブロック遮蔽判定を行い壁貫通を防止し、PvP保護等でダメージがキャンセルされた場合はヒット演出を抑制します。
+- **動的スプレッド**: `WeaponSpreadManager` により、`PlayerMoveEvent` の座標差分から水平移動を検出し、静止・スニークADS・歩行・ダッシュ・空中・視点移動速度に応じた精度変化を計算します。
 
 ---
 

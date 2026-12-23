@@ -1,12 +1,12 @@
 package com.example.ultimateguns.physics;
 
 import com.example.ultimateguns.gun.GunData;
+import com.example.ultimateguns.listener.GunShootListener;
 import com.example.ultimateguns.util.ParticleUtil;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.RayTraceResult;
@@ -152,10 +152,7 @@ public class ShotgunPolarDispersion {
                     pelletDirection,
                     rayDistance,
                     0.1,
-                    entity -> entity != player
-                            && entity instanceof LivingEntity living
-                            && !(living instanceof ArmorStand)
-                            && !living.isDead()
+                    entity -> GunShootListener.isValidLivingTarget(entity, player)
             );
 
             if (entityResult != null && entityResult.getHitEntity() instanceof LivingEntity target) {
@@ -169,23 +166,17 @@ public class ShotgunPolarDispersion {
 
                 if (isHeadshot && headshotMult > 1.0) {
                     finalDamage *= headshotMult;
-                    player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.8f, 1.5f);
-                    ParticleUtil.playHeadshotEffect(hitLocation);
-                } else {
-                    ParticleUtil.playEntityHitEffect(hitLocation);
                 }
 
-                target.setNoDamageTicks(0);
-                target.setKiller(player);
-
-                try {
-                    activeGunDamage.add(player.getUniqueId());
-                    target.damage(finalDamage, player);
-                } finally {
-                    activeGunDamage.remove(player.getUniqueId());
+                // PvP保護等でキャンセルされなかった場合のみヒット演出を再生
+                if (GunShootListener.applyGunDamage(target, player, finalDamage, activeGunDamage)) {
+                    if (isHeadshot && headshotMult > 1.0) {
+                        player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.8f, 1.5f);
+                        ParticleUtil.playHeadshotEffect(hitLocation);
+                    } else {
+                        ParticleUtil.playEntityHitEffect(hitLocation);
+                    }
                 }
-
-                target.setNoDamageTicks(0);
 
             } else if (blockResult != null) {
                 ParticleUtil.playHitEffect(hitLocation);

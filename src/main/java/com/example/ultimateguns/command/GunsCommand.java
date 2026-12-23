@@ -271,6 +271,12 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
         if (plugin.getRecipeManager() != null) {
             plugin.getRecipeManager().registerRecipes();
         }
+        if (plugin.getAdsManager() != null) {
+            plugin.getAdsManager().cleanupAll();
+        }
+        if (plugin.getHudManager() != null) {
+            plugin.getHudManager().start();
+        }
         MessageUtil.send(sender, getPrefix(), "&a設定をリロードしました。");
     }
 
