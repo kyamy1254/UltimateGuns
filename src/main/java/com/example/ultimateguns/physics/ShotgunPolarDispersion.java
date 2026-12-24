@@ -151,7 +151,7 @@ public class ShotgunPolarDispersion {
                     pelletDirection,
                     maxRange,
                     FluidCollisionMode.NEVER,
-                    false
+                    true
             );
 
             double rayDistance = maxRange;

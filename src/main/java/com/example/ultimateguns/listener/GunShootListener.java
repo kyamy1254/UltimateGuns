@@ -3,6 +3,7 @@ package com.example.ultimateguns.listener;
 import com.example.ultimateguns.UltimateGuns;
 import com.example.ultimateguns.gun.GunData;
 import com.example.ultimateguns.gun.GunType;
+import com.example.ultimateguns.physics.BallisticsUtil;
 import com.example.ultimateguns.physics.ShotgunPolarDispersion;
 import com.example.ultimateguns.util.ParticleUtil;
 import org.bukkit.Color;
@@ -13,11 +14,13 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -514,6 +517,7 @@ public class GunShootListener implements Listener {
 
     /**
      * RayTrace による HitScan 判定
+     * 草・花などの通過可能ブロックは全銃で貫通し、対物ライフル（スナイパー）は木材類も最大3ブロックまで貫通する
      */
     private void performHitScan(Player player, GunData data, Location muzzleLocation, double spread,
                                 boolean isAiming, ParticleUtil.EffectLevel smokeLevel) {
@@ -531,51 +535,115 @@ public class GunShootListener implements Listener {
             )).normalize();
         }
 
-        RayTraceResult result = world.rayTrace(
-                eyeLocation,
-                direction,
-                data.getRange(),
-                FluidCollisionMode.NEVER,
-                false,
-                0.1,
-                entity -> isValidLivingTarget(entity, player)
-        );
+        Location currentOrigin = eyeLocation.clone();
+        double remainingRange = data.getRange();
+        int penetratedWood = 0;
+        boolean canPierceWood = BallisticsUtil.canPenetrateWood(data.getType());
 
-        if (result == null) {
-            Location endLoc = muzzleLocation.clone().add(direction.clone().multiply(data.getRange()));
-            ParticleUtil.playBulletTrail(muzzleLocation, endLoc, data.getType(), isAiming, smokeLevel);
-            return;
-        }
+        while (remainingRange > 0.1) {
+            RayTraceResult result = world.rayTrace(
+                    currentOrigin,
+                    direction,
+                    remainingRange,
+                    FluidCollisionMode.NEVER,
+                    true,
+                    0.1,
+                    entity -> isValidLivingTarget(entity, player)
+            );
 
-        if (result.getHitEntity() instanceof LivingEntity target) {
-            Location hitLocation = result.getHitPosition().toLocation(world);
-
-            double distance = eyeLocation.distance(hitLocation);
-            double finalDamage = calculateFalloffDamage(data.getDamage(), distance, data.getRange());
-
-            double hitHeight = hitLocation.getY() - target.getLocation().getY();
-            boolean isHeadshot = hitHeight >= target.getEyeHeight() * 0.75;
-
-            if (isHeadshot && data.getHeadshotMultiplier() > 1.0) {
-                finalDamage *= data.getHeadshotMultiplier();
+            if (result == null) {
+                Location endLoc = eyeLocation.clone().add(direction.clone().multiply(data.getRange()));
+                ParticleUtil.playBulletTrail(muzzleLocation, endLoc, data.getType(), isAiming, smokeLevel);
+                return;
             }
 
-            // 先にダメージを適用し、PvP保護等でキャンセルされなかった場合のみヒット演出を再生
-            if (applyGunDamage(target, player, finalDamage, activeGunDamage)) {
+            if (result.getHitEntity() instanceof LivingEntity target) {
+                Location hitLocation = result.getHitPosition().toLocation(world);
+
+                double distance = eyeLocation.distance(hitLocation);
+                double finalDamage = calculateFalloffDamage(data.getDamage(), distance, data.getRange());
+                finalDamage = BallisticsUtil.calculatePenetratedDamage(finalDamage, penetratedWood);
+
+                double hitHeight = hitLocation.getY() - target.getLocation().getY();
+                boolean isHeadshot = hitHeight >= target.getEyeHeight() * 0.75;
+
                 if (isHeadshot && data.getHeadshotMultiplier() > 1.0) {
-                    player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.0f, 1.5f);
-                    ParticleUtil.playHeadshotEffect(hitLocation);
-                } else {
-                    ParticleUtil.playEntityHitEffect(hitLocation);
+                    finalDamage *= data.getHeadshotMultiplier();
+                }
+
+                // 先にダメージを適用し、PvP保護等でキャンセルされなかった場合のみヒット演出を再生
+                if (applyGunDamage(target, player, finalDamage, activeGunDamage)) {
+                    if (isHeadshot && data.getHeadshotMultiplier() > 1.0) {
+                        player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.0f, 1.5f);
+                        ParticleUtil.playHeadshotEffect(hitLocation);
+                    } else {
+                        ParticleUtil.playEntityHitEffect(hitLocation);
+                    }
+                }
+                ParticleUtil.playBulletTrail(muzzleLocation, hitLocation, data.getType(), isAiming, smokeLevel);
+                return;
+            }
+
+            if (result.getHitBlock() != null) {
+                Block hitBlock = result.getHitBlock();
+                Location blockHit = result.getHitPosition().toLocation(world);
+                ParticleUtil.playBlockHitEffect(blockHit, hitBlock);
+
+                // 対物ライフル（スナイパー）は木材類に命中した場合、木片を散らしつつ貫通して継続追跡する
+                if (canPierceWood
+                        && penetratedWood < BallisticsUtil.SNIPER_MAX_WOOD_PENETRATIONS
+                        && BallisticsUtil.isWoodMaterial(hitBlock.getType())) {
+                    penetratedWood++;
+                    Location exitOrigin = advancePastBlockCollision(blockHit, direction, hitBlock);
+                    double traveled = currentOrigin.distance(exitOrigin);
+                    if (traveled < 0.05) {
+                        traveled = 0.2;
+                        exitOrigin = blockHit.clone().add(direction.clone().multiply(0.2));
+                    }
+                    remainingRange -= traveled;
+                    currentOrigin = exitOrigin;
+                    continue;
+                }
+
+                ParticleUtil.playBulletTrail(muzzleLocation, blockHit, data.getType(), isAiming, smokeLevel);
+                return;
+            }
+            break;
+        }
+
+        ParticleUtil.playBulletTrail(muzzleLocation, currentOrigin, data.getType(), isAiming, smokeLevel);
+    }
+
+    /**
+     * 貫通対象のブロックの当たり判定（ドア・階段・ハーフブロック等の薄型形状含む）を抜けた直後の座標を返す
+     */
+    private Location advancePastBlockCollision(Location hitPos, Vector direction, Block hitBlock) {
+        Location probe = hitPos.clone().add(direction.clone().multiply(0.05));
+        int bx = hitBlock.getX();
+        int by = hitBlock.getY();
+        int bz = hitBlock.getZ();
+        var boxes = hitBlock.getCollisionShape().getBoundingBoxes();
+
+        for (int i = 0; i < 20; i++) {
+            boolean insideSameBlock = probe.getBlockX() == bx && probe.getBlockY() == by && probe.getBlockZ() == bz;
+            if (!insideSameBlock) {
+                return probe;
+            }
+            if (!boxes.isEmpty()) {
+                boolean insideAnyBox = false;
+                for (BoundingBox box : boxes) {
+                    if (box.clone().shift(bx, by, bz).contains(probe.toVector())) {
+                        insideAnyBox = true;
+                        break;
+                    }
+                }
+                if (!insideAnyBox) {
+                    return probe;
                 }
             }
-            ParticleUtil.playBulletTrail(muzzleLocation, hitLocation, data.getType(), isAiming, smokeLevel);
-
-        } else if (result.getHitBlock() != null) {
-            Location blockHit = result.getHitPosition().toLocation(world);
-            ParticleUtil.playBlockHitEffect(blockHit, result.getHitBlock());
-            ParticleUtil.playBulletTrail(muzzleLocation, blockHit, data.getType(), isAiming, smokeLevel);
+            probe.add(direction.clone().multiply(0.10));
         }
+        return probe;
     }
 
     private double calculateFalloffDamage(double baseDamage, double distance, double maxRange) {
@@ -614,7 +682,7 @@ public class GunShootListener implements Listener {
 
                 Vector step = direction.clone().multiply(speed);
                 RayTraceResult result = world.rayTrace(
-                        currentLocation, direction, speed, FluidCollisionMode.NEVER, false, 0.2,
+                        currentLocation, direction, speed, FluidCollisionMode.NEVER, true, 0.2,
                         entity -> isValidLivingTarget(entity, player)
                 );
 

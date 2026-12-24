@@ -29,7 +29,7 @@
   - `gun/`: `GunType`, `AmmoType`, `GunData`, `GunManager`, `GunItem`
   - `listener/`: `GunShootListener`, `ReloadListener`, `CraftingListener`, `RecipeUnlockListener`
   - `manager/`: `AmmoManager`, `CooldownManager`, `ReloadManager`, `RecipeManager`, `AdsManager`, `HudManager`
-  - `physics/`: `ShotgunPolarDispersion`, `WeaponSpreadManager`
+  - `physics/`: `ShotgunPolarDispersion`, `WeaponSpreadManager`, `BallisticsUtil`
   - `util/`: `MessageUtil`, `ParticleUtil`
 - `src/main/resources/`
   - `plugin.yml`, `config.yml`, `resourcepack/`（`pack.mcmeta`, モデル・アイテム定義・テクスチャ）
@@ -73,7 +73,11 @@
 - **アクションバー常時 HUD ＆ 静的アイテム名（非イタリック統一）**: 銃本体のアイテム表示名は常に純粋な銃名のみに固定し、残弾数・予備マガジン数・ADS バッジ・リロード進捗バー・各種通知はすべてアクションバーへ集約しています（チェスト整理用として Lore 末尾の弾数表記のみ維持）。また、すべての銃・弾薬・マガジンのアイテム名および Lore は `TextDecoration.ITALIC = FALSE` を明示設定してデフォルト斜体を解除しています。
 - **銃種別独立クールダウン**: `CooldownManager` と Paper 26.2 の `UseCooldownComponent` により、発砲クールダウンおよびリロードゲージが銃種ごとに独立しています。
 - **バニラ加工制限**: 銃本体や弾薬・マガジンは、バニラの修理クラフト・金床・砥石・エンチャント台で加工できません。
-- **ターゲット判定・安全性**: 防具立て（`ArmorStand`）・死亡済み・クリエイティブ／スペクテイタープレイヤーは射撃・爆発判定から除外されます。爆発ダメージは爆心地から対象へのブロック遮蔽判定を行い壁貫通を防止し、PvP保護等でダメージがキャンセルされた場合はヒット演出を抑制します。
+- **ターゲット判定・貫通・安全性**:
+  - 防具立て（`ArmorStand`）・死亡済み・クリエイティブ／スペクテイタープレイヤーは射撃・爆発判定から除外されます。
+  - **草・通過可能ブロック貫通**: すべての銃（HitScan・ショットガン散弾・RPG-7）で草・背の高い草・花・シダ・作物・ツルなどの通過可能ブロックを貫通します。
+  - **対物ライフル（スナイパー）木材貫通**: `.50 BMG` を撃つスナイパーライフルは、木材・原木・木製ドア・トラップドア・フェンス・階段・チェスト・樽・本棚などの木材類に命中すると木片パーティクルを飛ばしながら最大3ブロックまで貫通し、背後のターゲットへ命中します（1ブロック貫通ごとにダメージ85%維持）。
+  - 爆発ダメージは爆心地から対象へのブロック遮蔽判定を行い壁貫通を防止し、PvP保護等でダメージがキャンセルされた場合はヒット演出を抑制します。
 - **動的スプレッド**: `WeaponSpreadManager` により、`PlayerMoveEvent` の座標差分から水平移動を検出し、静止・スニークADS・歩行・ダッシュ・空中・視点移動速度に応じた精度変化を計算します。
 
 ---
