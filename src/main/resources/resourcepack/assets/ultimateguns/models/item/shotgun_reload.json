@@ -2,8 +2,13 @@
   "parent": "ultimateguns:item/shotgun_2",
   "display": {
     "firstperson_righthand": {
-      "rotation": [20, -75, 15],
-      "translation": [10.5, -0.5, -2.5],
+      "rotation": [-99, -13, -42],
+      "translation": [12.5, 1.75, -3],
+      "scale": [1.5, 1.5, 2.5]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 90, -40],
+      "translation": [16.25, 1.75, -3],
       "scale": [1.5, 1.5, 2.5]
     }
   }

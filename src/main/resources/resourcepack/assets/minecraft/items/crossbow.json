@@ -124,7 +124,13 @@
             { "when": "fixed",  "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher_icon" } },
             { "when": "ground", "model": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher_icon" } }
           ],
-          "fallback": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" }
+          "fallback": {
+            "type": "minecraft:condition",
+            "property": "minecraft:custom_model_data",
+            "index": 0,
+            "on_true":  { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher_ads" },
+            "on_false": { "type": "minecraft:model", "model": "ultimateguns:item/grenade_launcher" }
+          }
         }
       },
       {

@@ -59,8 +59,8 @@ public class AdsManager implements Listener {
     public static boolean hasAdsPose(GunType gunType) {
         if (gunType == null) return false;
         return switch (gunType) {
-            case PISTOL, SHOTGUN, SNIPER, SMG, ENFIELD_M1861 -> true;
-            case RPG7, GRENADE_LAUNCHER -> false;
+            case PISTOL, SHOTGUN, SNIPER, SMG, GRENADE_LAUNCHER, ENFIELD_M1861 -> true;
+            case RPG7 -> false;
         };
     }
 

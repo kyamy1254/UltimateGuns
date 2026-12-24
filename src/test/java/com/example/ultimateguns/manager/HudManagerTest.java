@@ -56,9 +56,9 @@ class HudManagerTest {
         assertTrue(AdsManager.hasAdsPose(GunType.SHOTGUN));
         assertTrue(AdsManager.hasAdsPose(GunType.SNIPER));
         assertTrue(AdsManager.hasAdsPose(GunType.SMG));
+        assertTrue(AdsManager.hasAdsPose(GunType.GRENADE_LAUNCHER));
         assertTrue(AdsManager.hasAdsPose(GunType.ENFIELD_M1861));
         assertFalse(AdsManager.hasAdsPose(GunType.RPG7));
-        assertFalse(AdsManager.hasAdsPose(GunType.GRENADE_LAUNCHER));
         assertFalse(AdsManager.hasAdsPose(null));
     }
 }

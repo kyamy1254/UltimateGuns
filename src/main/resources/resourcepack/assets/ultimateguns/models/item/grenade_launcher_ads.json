@@ -1,0 +1,15 @@
+{
+  "parent": "ultimateguns:item/grenade_launcher",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [0, -100, 40],
+      "translation": [-0.1, 2, -3],
+      "scale": [1.5, 1, 2.5]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 90, -40],
+      "translation": [16.25, 1.75, -3],
+      "scale": [1.5, 1.5, 2.5]
+    }
+  }
+}

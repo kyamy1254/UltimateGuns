@@ -2,13 +2,13 @@
   "parent": "ultimateguns:item/m1861_enfield",
   "display": {
     "firstperson_righthand": {
-      "rotation": [0, -90, 45],
-      "translation": [4.25, 3.25, -1.5],
+      "rotation": [0, -100, 48],
+      "translation": [-0.1, 3.25, -3],
       "scale": [1.5, 1.5, 2.5]
     },
     "firstperson_lefthand": {
-      "rotation": [0, 90, -45],
-      "translation": [8.0, 3.25, -1.5],
+      "rotation": [0, 90, -40],
+      "translation": [16.25, 1.75, -3],
       "scale": [1.5, 1.5, 2.5]
     }
   }
