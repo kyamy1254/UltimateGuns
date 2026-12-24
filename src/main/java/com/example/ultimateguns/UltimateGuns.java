@@ -32,7 +32,7 @@ import java.nio.file.StandardCopyOption;
  */
 public class UltimateGuns extends JavaPlugin {
 
-    private static final int CURRENT_CONFIG_VERSION = 10;
+    private static final int CURRENT_CONFIG_VERSION = 11;
 
     private GunManager gunManager;
     private GunItem gunItem;

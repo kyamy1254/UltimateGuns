@@ -102,49 +102,77 @@ public class WeaponSpreadManager implements Listener {
     /**
      * リアルタイムなプレイヤー状態および銃ごとの個別ペナルティに基づいて最終スプレッド値を算出する
      * @param player プレイヤー
-     * @param isAds ADS状態かどうか（静止時およびスニーク時等）
+     * @param isAiming スニークによるADS中かどうか
      * @param data 銃データ
      * @return 最終スプレッド（拡散度）
      */
-    public double calculateFinalSpread(Player player, boolean isAds, GunData data) {
+    public double calculateFinalSpread(Player player, boolean isAiming, GunData data) {
         if (data == null) return 0.05;
 
-        // 1. 基礎スプレッド (ADS・静止時の偏差値基準)
-        double baseSpread = data.getSpread();
+        double adsSpreadMult = plugin.getConfig().getDouble("ads.spread-multiplier", 0.35);
+        double adsLookMult = plugin.getConfig().getDouble("ads.look-penalty-multiplier", 0.5);
+        double lookDelta = lookSpeedDeltaMap.getOrDefault(player.getUniqueId(), 0.0);
+
+        return computeSpread(
+                data.getSpread(),
+                isAiming,
+                isMovingHorizontally(player),
+                player.isSprinting(),
+                player.isOnGround(),
+                lookDelta,
+                data.getPenaltyMove(),
+                data.getPenaltySprint(),
+                data.getPenaltyLook(),
+                data.getPenaltyJump(),
+                adsSpreadMult,
+                adsLookMult
+        );
+    }
+
+    /**
+     * スプレッド計算の純粋ロジック（単体テスト可能）
+     * ADS（Shift 覗き込み）中は基礎ブレが adsSpreadMultiplier 倍に集弾し、
+     * スニーク歩行時の移動ペナルティが免除され、視点移動ペナルティも軽減される
+     */
+    public static double computeSpread(
+            double baseSpread,
+            boolean isAiming,
+            boolean isMoving,
+            boolean isSprinting,
+            boolean isOnGround,
+            double lookDelta,
+            double penaltyMove,
+            double penaltySprint,
+            double penaltyLook,
+            double penaltyJump,
+            double adsSpreadMultiplier,
+            double adsLookPenaltyMultiplier) {
+        double clampedAdsMult = Math.max(0.0, Math.min(1.0, adsSpreadMultiplier));
+        double clampedLookMult = Math.max(0.0, Math.min(1.0, adsLookPenaltyMultiplier));
+
+        // 1. 基礎スプレッド（ADS中は確実に集弾）
+        double effectiveBase = isAiming ? baseSpread * clampedAdsMult : baseSpread;
 
         double penalty = 0.0;
 
-        // 2. 移動・ダッシュペナルティ (Movement/Sprint Penalty)
-        boolean isSprinting = player.isSprinting();
-        boolean isMoving = isMovingHorizontally(player);
-
-        if (!isAds) {
-            if (isSprinting) {
-                penalty += data.getPenaltySprint();
-            } else if (isMoving) {
-                penalty += data.getPenaltyMove();
-            }
-        } else {
-            // ADS判定中でもダッシュ中の場合などはペナルティを加算
-            if (isSprinting) {
-                penalty += data.getPenaltySprint();
-            }
+        // 2. 移動・ダッシュペナルティ（ADS中の通常スニーク移動はペナルティ免除）
+        if (isSprinting) {
+            penalty += penaltySprint;
+        } else if (isMoving && !isAiming) {
+            penalty += penaltyMove;
         }
 
-        // 3. 視線移動ペナルティ (Look Speed Penalty)
-        Double lookDelta = lookSpeedDeltaMap.getOrDefault(player.getUniqueId(), 0.0);
-        if (lookDelta != null && lookDelta > 1.5) {
-            penalty += data.getPenaltyLook();
+        // 3. 視線移動ペナルティ（ADS中は追従時のブレを軽減）
+        if (lookDelta > 1.5) {
+            penalty += isAiming ? penaltyLook * clampedLookMult : penaltyLook;
         }
 
-        // 4. 空中・ジャンプペナルティ (Airborne/Jump Penalty)
-        if (!player.isOnGround()) {
-            penalty += data.getPenaltyJump();
+        // 4. 空中・ジャンプペナルティ
+        if (!isOnGround) {
+            penalty += penaltyJump;
         }
 
-        // 5. 最終計算 (Final Calculation)
-        double finalSpread = baseSpread + (penalty * PENALTY_SCALE);
-        return Math.max(0.0001, finalSpread);
+        return Math.max(0.0001, effectiveBase + (penalty * PENALTY_SCALE));
     }
 
     /**

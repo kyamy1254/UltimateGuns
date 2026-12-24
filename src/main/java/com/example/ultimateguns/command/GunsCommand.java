@@ -665,7 +665,7 @@ public class GunsCommand implements CommandExecutor, TabCompleter {
                 return matchKey(editor.allKeys(), prefix);
             }
             if ("list".equals(action)) {
-                LinkedHashSet<String> filters = new LinkedHashSet<>(List.of("all", "guns", "ammo", "damage", "effects", "hud", "1", "2", "3"));
+                LinkedHashSet<String> filters = new LinkedHashSet<>(List.of("all", "guns", "ammo", "damage", "ads", "effects", "hud", "1", "2", "3"));
                 for (GunType type : GunType.values()) {
                     filters.add("guns." + type.getConfigKey());
                 }

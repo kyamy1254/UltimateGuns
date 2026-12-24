@@ -123,7 +123,7 @@ public final class GunConfigEditor {
 
     private static boolean matchesFilter(String key, String normFilter) {
         String lower = key.toLowerCase(Locale.ROOT);
-        if (Set.of("guns", "ammo", "damage", "effects", "hud").contains(normFilter)) {
+        if (Set.of("guns", "ammo", "damage", "ads", "effects", "hud").contains(normFilter)) {
             return lower.startsWith(normFilter + ".");
         }
         return lower.startsWith(normFilter) || lower.contains(normFilter);
@@ -266,6 +266,8 @@ public final class GunConfigEditor {
             case "prefix" -> "チャットメッセージの先頭に付くプラグインプレフィックス。";
             case "damage.falloff-enabled" -> "距離によるダメージ減衰を有効にするか。";
             case "damage.falloff-rate" -> "最大射程時のダメージ減衰率（0.0=減衰なし〜1.0=最大射程で0）。";
+            case "ads.spread-multiplier" -> "ADS（Shift覗き込み）中の基礎ブレ倍率（0.0〜1.0、小さいほど高精度）。";
+            case "ads.look-penalty-multiplier" -> "ADS中の視点移動ブレペナルティ軽減倍率（0.0〜1.0）。";
             case "effects.enable-camera-recoil" -> "発砲時に視点角度（カメラ）を跳ね上げる反動を有効にするか。";
             case "effects.enable-knockback-recoil" -> "発砲時にプレイヤーを後方へ押し戻す物理反動を有効にするか。";
             case "effects.knockback-recoil-strength" -> "物理ノックバック反動の基準強度（0.0以上）。";
@@ -486,9 +488,11 @@ public final class GunConfigEditor {
     }
 
     private static void validateDoubleRange(String key, double val) {
-        if (key.equals("damage.falloff-rate")) {
+        if (key.equals("damage.falloff-rate")
+                || key.equals("ads.spread-multiplier")
+                || key.equals("ads.look-penalty-multiplier")) {
             if (val < 0.0 || val > 1.0) {
-                throw new IllegalArgumentException("damage.falloff-rate は 0.0〜1.0 の範囲で指定してください。");
+                throw new IllegalArgumentException(key + " は 0.0〜1.0 の範囲で指定してください。");
             }
             return;
         }

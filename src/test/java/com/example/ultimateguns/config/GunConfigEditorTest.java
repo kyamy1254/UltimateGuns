@@ -115,4 +115,27 @@ class GunConfigEditorTest {
         assertEquals(3, effectItems.size());
         assertTrue(effectItems.stream().allMatch(i -> i.key().startsWith("effects.")));
     }
+
+    @Test
+    @DisplayName("実リソースのconfig.ymlが正常にYAMLパースでき、未使用キーが削除されADS設定が含まれる")
+    void bundledConfigYamlIsValidAndCleaned() {
+        java.io.File realConfig = new java.io.File("src/main/resources/config.yml");
+        assertTrue(realConfig.exists());
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(realConfig);
+
+        assertEquals(11, yaml.getInt("config-version"));
+        assertEquals(0.35, yaml.getDouble("ads.spread-multiplier"), 1e-6);
+        assertEquals(0.5, yaml.getDouble("ads.look-penalty-multiplier"), 1e-6);
+
+        // 未使用設定が削除されていることを確認
+        assertFalse(yaml.contains("guns.pistol.projectile-speed"));
+        assertFalse(yaml.contains("guns.sniper.projectile-speed"));
+        assertFalse(yaml.contains("guns.pistol.particle-shoot"));
+        assertFalse(yaml.contains("guns.grenade_launcher.range"));
+        assertFalse(yaml.contains("guns.rpg7.headshot-multiplier"));
+        // 実際に使用する設定は維持されていることを確認
+        assertTrue(yaml.contains("guns.rpg7.projectile-speed"));
+        assertTrue(yaml.contains("guns.grenade_launcher.projectile-speed"));
+        assertTrue(yaml.contains("guns.enfield_m1861.particle-shoot"));
+    }
 }

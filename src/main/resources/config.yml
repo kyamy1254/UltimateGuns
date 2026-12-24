@@ -1,18 +1,103 @@
-# ========================================
-# UltimateGuns - 設定ファイル
-# ========================================
+# ==============================================================================
+# UltimateGuns - メイン設定ファイル (config.yml)
+# ==============================================================================
+# ※ ゲーム内コマンド `/guns config list` / `/guns config edit <key> <value>` からも
+#    安全に閲覧・一時変更(temp)・保存(save)ができます。
+# ==============================================================================
 
-# 設定ファイルバージョン（自動更新用）
-config-version: 10
+# 設定ファイルバージョン（プラグインの自動アップデート判定用・手動変更不要）
+config-version: 11
 
-# メッセージプレフィックス
+# チャットメッセージ先頭に付くプレフィックス（&カラーコード対応）
 prefix: "&8[&6UltimateGuns&8]&r"
 
-# 銃設定
+
+# ==============================================================================
+# 1. ダメージ・ADS 精度設定
+# ==============================================================================
+damage:
+  # 距離によるダメージ減衰を有効にするか（true=有効 / false=距離に関わらず一定）
+  falloff-enabled: true
+  # 最大射程に到達した際のダメージ減衰率（0.0=減衰なし 〜 1.0=最大射程で最低ダメージ）
+  falloff-rate: 0.5
+
+ads:
+  # ADS（Shift 覗き込み）中の基礎スプレッド（ブレ）倍率（0.0〜1.0、小さいほど高精度）
+  # 例: 0.35 = 腰撃ち静止時の約 1/3 まで集弾
+  spread-multiplier: 0.35
+  # ADS 中に視点を動かした際のペナルティ軽減倍率（0.0〜1.0、小さいほど追従時にブレにくい）
+  look-penalty-multiplier: 0.5
+
+
+# ==============================================================================
+# 2. エフェクト・反動・マズル演出設定
+# ==============================================================================
+effects:
+  # 発砲時に視点（カメラ角度）を強制的に跳ね上げるか
+  # ※アンチチート環境での誤検知を防ぐため、既定値は false です
+  enable-camera-recoil: false
+  # 発砲時にプレイヤーを後方へわずかに押し戻す物理反動を有効にするか
+  enable-knockback-recoil: false
+  # 物理ノックバック反動の基準強度（0.0以上）
+  knockback-recoil-strength: 0.08
+
+  # 発砲・リロード音の基準音量（0.0以上）とピッチ（0.5〜2.0）
+  shoot-volume: 0.9
+  shoot-pitch: 1.4
+  # リロード完了時のサウンド名
+  reload-complete-sound: ENTITY_EXPERIENCE_ORB_PICKUP
+  # 長クールダウン完了時（ボルトアクション／コッキング完了時）のサウンド名
+  cooldown-finish-sound: BLOCK_LEVER_CLICK
+
+  # マズルフラッシュの強さ（NONE=なし / LOW=控えめ / NORMAL=標準 / HIGH=強め）
+  muzzle-flash-level: NORMAL
+  # 発砲時の煙（銃煙・黒色火薬煙）の強さ（NONE=なし / LOW=控えめ / NORMAL=標準 / HIGH=強め）
+  muzzle-smoke-level: NORMAL
+  # ADS 中の発砲者本人視点でのマズル演出上限（NONE=非表示 / LOW=控えめ / NORMAL=通常）
+  # ※周囲の他プレイヤー視点は上の muzzle-flash-level / muzzle-smoke-level が適用されます
+  ads-self-muzzle-level: LOW
+
+
+# ==============================================================================
+# 3. アクションバー HUD 設定
+# ==============================================================================
+hud:
+  # 銃・マガジン保持時の常時アクションバー HUD を有効にするか
+  enabled: true
+  # HUD の更新間隔（tick、20tick=1秒。既定2tick=0.1秒ごとに滑らか更新）
+  update-interval-ticks: 2
+
+
+# ==============================================================================
+# 4. 銃器パラメータ設定
+# ==============================================================================
+# [各パラメータの説明]
+#   display-name        : アイテム・HUD に表示される銃名（&カラーコード対応）
+#   damage              : 1発（散弾銃は1ペレット）あたりの基礎ダメージ
+#   headshot-multiplier : ヘッドショット時のダメージ倍率（HitScan銃のみ）
+#   cooldown-ticks      : 発砲間隔（tick、20tick=1秒）
+#   range               : 最大射程（ブロック数、グレネードランチャー除く）
+#   ammo-type           : 使用する弾薬／マガジン種別（下記 ammo セクションのキー名）
+#   ammo-per-shot       : 1射撃あたりの消費弾数
+#   magazine-size       : 銃の最大装弾数
+#   reload-ticks        : リロード所要時間（tick、20tick=1秒）
+#   incremental-reload  : true=1発ずつ装填・射撃中断可 / false=マガジン交換式
+#   pellets             : 1射撃で同時発射する弾数（ショットガン用）
+#   projectile-speed    : 弾体の初速（RPG-7 / グレネードランチャーのみ使用）
+#   spread              : 腰撃ち静止時の基礎ブレ値（0に近いほど高精度）
+#   penalty-look/move/sprint/jump : 視点移動・歩行・ダッシュ・空中のブレ加算係数
+#   ads-zoom-level      : ADS 時のズーム段階（0=なし 〜 5=最大）
+#   recoil-pitch/yaw    : 縦・横反動量（effects.enable-*-recoil が true のときに適用）
+#   sound-shoot/reload  : 発砲音・リロード開始音
+#   particle-shoot      : 発砲時の追加煙パーティクル（省略時はマズルフラッシュのみ）
+#   custom-model-data*  : 通常 / 弾切れ(コッキング) / リロード のモデルID
+# ==============================================================================
 guns:
+  # --- 拳銃 (セミオート・取り回し重視) ---
   pistol:
     display-name: "&f拳銃 &7(Pistol)"
     damage: 6.0
+    headshot-multiplier: 1.8
     cooldown-ticks: 10
     range: 60.0
     ammo-type: PISTOL_AMMO
@@ -24,17 +109,14 @@ guns:
     penalty-move: 3.0
     penalty-sprint: 5.5
     penalty-jump: 8.0
-    projectile-speed: 3.0
+    ads-zoom-level: 1
+    recoil-pitch: 2.5
+    recoil-yaw: 0.6
+    sound-shoot: ENTITY_FIREWORK_ROCKET_BLAST
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
     custom-model-data: 1001
     custom-model-data-empty: 2001
     custom-model-data-reload: 3001
-    recoil-pitch: 2.5
-    recoil-yaw: 0.6
-    headshot-multiplier: 1.8
-    ads-zoom-level: 1
-    sound-shoot: ENTITY_FIREWORK_ROCKET_BLAST
-    sound-reload: ITEM_ARMOR_EQUIP_IRON
-    particle-shoot: FLAME
     lore:
       - "&7ダメージ: &c{damage} &8(ヘッドショット x{headshot})"
       - "&7連射速度: &a速い"
@@ -45,33 +127,32 @@ guns:
       - "&eFキー&7でリロード"
       - "&eShift&7でADS(覗き込み)"
 
+  # --- ショットガン (極座標10ペレット散弾・単発装填) ---
   shotgun:
     display-name: "&6ショットガン &7(Shotgun)"
     damage: 1.5
+    headshot-multiplier: 1.9
     cooldown-ticks: 20
     range: 30.0
+    pellets: 10
     ammo-type: SHOTGUN_AMMO
     ammo-per-shot: 1
     magazine-size: 6
     reload-ticks: 160
+    incremental-reload: true
     spread: 0.08
     penalty-look: 0.75
     penalty-move: 2.0
     penalty-sprint: 2.5
     penalty-jump: 3.5
-    pellets: 10
-    projectile-speed: 2.5
+    ads-zoom-level: 0
+    recoil-pitch: 0.0
+    recoil-yaw: 0.0
+    sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
     custom-model-data: 1002
     custom-model-data-empty: 2002
     custom-model-data-reload: 3002
-    recoil-pitch: 0.0
-    recoil-yaw: 0.0
-    headshot-multiplier: 1.9
-    ads-zoom-level: 0
-    incremental-reload: true
-    sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
-    sound-reload: ITEM_ARMOR_EQUIP_IRON
-    particle-shoot: FLAME
     lore:
       - "&7ダメージ: &c{damage} x {pellets}発 &8(ヘッドショット x{headshot})"
       - "&7連射速度: &c遅い"
@@ -82,9 +163,11 @@ guns:
       - "&eFキー&7でリロード"
       - "&eShift&7でADS(高精度射撃)"
 
+  # --- スナイパーライフル (.50 BMG 対物ライフル・木材貫通・高倍率ズーム) ---
   sniper:
     display-name: "&9スナイパーライフル &7(Sniper)"
     damage: 10.0
+    headshot-multiplier: 2.0
     cooldown-ticks: 20
     range: 160.0
     ammo-type: SNIPER_AMMO
@@ -96,30 +179,29 @@ guns:
     penalty-move: 6.0
     penalty-sprint: 15.0
     penalty-jump: 20.0
-    projectile-speed: 5.0
+    ads-zoom-level: 4
+    recoil-pitch: 0.0
+    recoil-yaw: 0.0
+    sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
     custom-model-data: 1003
     custom-model-data-empty: 2003
     custom-model-data-reload: 3003
-    recoil-pitch: 0.0
-    recoil-yaw: 0.0
-    headshot-multiplier: 2.0
-    ads-zoom-level: 4
-    sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
-    sound-reload: ITEM_ARMOR_EQUIP_IRON
-    particle-shoot: FLAME
     lore:
       - "&7ダメージ: &c{damage} &8(ヘッドショット x{headshot})"
       - "&7連射速度: &4とても遅い"
-      - "&7射程: &e{range}ブロック"
+      - "&7射程: &e{range}ブロック &8(木材貫通)"
       - "&7弾薬: &bSniper Ammo"
       - ""
       - "&e右クリック&7で発砲"
       - "&eFキー&7でリロード"
       - "&eShift&7でADS(高倍率ズーム)"
 
+  # --- SMG (フルオート高速連射) ---
   smg:
     display-name: "&aSMG &7(Sub Machine Gun)"
     damage: 3.0
+    headshot-multiplier: 1.5
     cooldown-ticks: 1
     range: 50.0
     ammo-type: SMG_AMMO
@@ -131,17 +213,14 @@ guns:
     penalty-move: 2.0
     penalty-sprint: 4.0
     penalty-jump: 6.0
-    projectile-speed: 3.5
+    ads-zoom-level: 1
+    recoil-pitch: 0.4
+    recoil-yaw: 0.2
+    sound-shoot: ENTITY_FIREWORK_ROCKET_BLAST
+    sound-reload: ITEM_ARMOR_EQUIP_IRON
     custom-model-data: 1004
     custom-model-data-empty: 2004
     custom-model-data-reload: 3004
-    recoil-pitch: 0.4
-    recoil-yaw: 0.2
-    headshot-multiplier: 1.5
-    ads-zoom-level: 1
-    sound-shoot: ENTITY_FIREWORK_ROCKET_BLAST
-    sound-reload: ITEM_ARMOR_EQUIP_IRON
-    particle-shoot: FLAME
     lore:
       - "&7ダメージ: &c{damage} &8(ヘッドショット x{headshot})"
       - "&7連射速度: &a超速い"
@@ -152,32 +231,32 @@ guns:
       - "&eFキー&7でリロード"
       - "&eShift&7でADS(覗き込み)"
 
+  # --- RPG-7 (直進ロケット弾＋爆発) ---
   rpg7:
     display-name: "&4RPG-7 &7(Rocket Propelled Grenade)"
     damage: 25.0
     cooldown-ticks: 20
     range: 100.0
+    projectile-speed: 1.0
     ammo-type: RPG_AMMO
     ammo-per-shot: 1
     magazine-size: 1
     reload-ticks: 40
-    spread: 0
+    incremental-reload: true
+    spread: 0.0
     penalty-look: 0.1
     penalty-move: 0.1
     penalty-sprint: 0.1
     penalty-jump: 0.1
-    projectile-speed: 1.0
-    custom-model-data: 1005
-    custom-model-data-empty: 2005
-    custom-model-data-reload: 3005
+    ads-zoom-level: 0
     recoil-pitch: 0.0
     recoil-yaw: 2.0
-    headshot-multiplier: 1.0
-    ads-zoom-level: 0
-    incremental-reload: true
     sound-shoot: ENTITY_FIREWORK_ROCKET_LAUNCH
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: CAMPFIRE_COSY_SMOKE
+    custom-model-data: 1005
+    custom-model-data-empty: 2005
+    custom-model-data-reload: 3005
     lore:
       - "&7ダメージ: &c{damage} (爆発)"
       - "&7連射速度: &4単発"
@@ -187,32 +266,31 @@ guns:
       - "&e右クリック&7で発砲"
       - "&eFキー&7でリロード"
 
+  # --- グレネードランチャー (放物線投擲＋跳弾＋爆発・単発装填) ---
   grenade_launcher:
     display-name: "&6グレネードランチャー &7(Grenade Launcher)"
     damage: 20.0
     cooldown-ticks: 20
-    range: 50.0
+    projectile-speed: 1.2
     ammo-type: GRENADE_AMMO
     ammo-per-shot: 1
     magazine-size: 6
     reload-ticks: 30
+    incremental-reload: true
     spread: 0.0
     penalty-look: 0.1
     penalty-move: 0.1
     penalty-sprint: 0.1
     penalty-jump: 0.1
-    projectile-speed: 1.2
-    custom-model-data: 1006
-    custom-model-data-empty: 2006
-    custom-model-data-reload: 3006
+    ads-zoom-level: 0
     recoil-pitch: 2.0
     recoil-yaw: 1.0
-    headshot-multiplier: 1.0
-    ads-zoom-level: 0
-    incremental-reload: true
     sound-shoot: ENTITY_GHAST_SHOOT
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: CAMPFIRE_COSY_SMOKE
+    custom-model-data: 1006
+    custom-model-data-empty: 2006
+    custom-model-data-reload: 3006
     lore:
       - "&7ダメージ: &c{damage} (爆発)"
       - "&7連射速度: &4遅い"
@@ -223,32 +301,32 @@ guns:
       - "&e右クリック&7で発砲"
       - "&eFキー&7でリロード"
 
+  # --- M1861 エンフィールド銃 (前装式単発ライフル・黒色火薬煙) ---
   enfield_m1861:
     display-name: "&6M1861 エンフィールド銃 &7(M1861 Enfield)"
     damage: 14.0
+    headshot-multiplier: 2.0
     cooldown-ticks: 20
     range: 120.0
     ammo-type: BULLET_577
     ammo-per-shot: 1
     magazine-size: 1
     reload-ticks: 70
+    incremental-reload: true
     spread: 0.008
     penalty-look: 2.2
     penalty-move: 4.5
     penalty-sprint: 10.0
     penalty-jump: 14.0
-    projectile-speed: 4.5
-    custom-model-data: 1007
-    custom-model-data-empty: 2007
-    custom-model-data-reload: 3007
+    ads-zoom-level: 2
     recoil-pitch: 3.5
     recoil-yaw: 0.8
-    headshot-multiplier: 2.0
-    ads-zoom-level: 2
-    incremental-reload: true
     sound-shoot: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
     sound-reload: ITEM_ARMOR_EQUIP_IRON
     particle-shoot: CAMPFIRE_COSY_SMOKE
+    custom-model-data: 1007
+    custom-model-data-empty: 2007
+    custom-model-data-reload: 3007
     lore:
       - "&7ダメージ: &c{damage} &8(ヘッドショット x{headshot})"
       - "&7連射速度: &4単発 (前装式)"
@@ -260,8 +338,12 @@ guns:
       - "&eShift&7でADS(覗き込み)"
 
 
-# 弾薬設定
+# ==============================================================================
+# 5. 弾薬・マガジン設定
+# ==============================================================================
+# ※ magazine-size が 1 以上の項目はマガジン式（最大16スタック・Fキー弾込め対応）
 ammo:
+  # --- マガジン類 ---
   PISTOL_AMMO:
     display-name: "&f拳銃マガジン &7(Pistol Magazine)"
     material: YELLOW_DYE
@@ -271,12 +353,7 @@ ammo:
     lore:
       - "&7拳銃用のマガジン"
       - "&e手元に持って Fキー または Shift+右クリック で弾込め"
-  SHOTGUN_AMMO:
-    display-name: "&612ゲージ弾 &7(12 Gauge Shell)"
-    material: RED_DYE
-    custom-model-data: 1020
-    lore:
-      - "&7ショットガン用の12ゲージ散弾"
+
   SNIPER_AMMO:
     display-name: "&9狙撃マガジン &7(Sniper Magazine)"
     material: BLUE_DYE
@@ -286,6 +363,7 @@ ammo:
     lore:
       - "&7スナイパー用のマガジン"
       - "&e手元に持って Fキー または Shift+右クリック で弾込め"
+
   SMG_AMMO:
     display-name: "&aSMGマガジン &7(SMG Magazine)"
     material: GREEN_DYE
@@ -295,6 +373,8 @@ ammo:
     lore:
       - "&7SMG用のマガジン"
       - "&e手元に持って Fキー または Shift+右クリック で弾込め"
+
+  # --- 補充用弾丸・単発装填弾薬 ---
   BULLET_9MM:
     display-name: "&e9mm弾 &7(9mm Bullet)"
     material: GOLD_NUGGET
@@ -302,6 +382,7 @@ ammo:
     lore:
       - "&7拳銃・SMGマガジンの補充用弾丸"
       - "&eマガジンを持って Fキー または Shift+右クリック で装填"
+
   BULLET_50BMG:
     display-name: "&c.50 BMG弾 &7(.50 BMG Round)"
     material: IRON_NUGGET
@@ -309,18 +390,14 @@ ammo:
     lore:
       - "&7スナイパーマガジンの補充用大口径弾"
       - "&eマガジンを持って Fキー または Shift+右クリック で装填"
-  RPG_AMMO:
-    display-name: "&4RPG弾頭 &7(RPG Rocket)"
-    material: FIREWORK_STAR
-    custom-model-data: 1070
+
+  SHOTGUN_AMMO:
+    display-name: "&612ゲージ弾 &7(12 Gauge Shell)"
+    material: RED_DYE
+    custom-model-data: 1020
     lore:
-      - "&7RPG-7用のロケット弾頭"
-  GRENADE_AMMO:
-    display-name: "&2グレネード弾 &7(Grenade Round)"
-    material: GREEN_DYE
-    custom-model-data: 1080
-    lore:
-      - "&7グレネードランチャー用の榴弾"
+      - "&7ショットガン用の12ゲージ散弾"
+
   BULLET_577:
     display-name: "&6.577 紙薬莢 &7(.577 Minié Cartridge)"
     material: PAPER
@@ -329,38 +406,16 @@ ammo:
       - "&7M1861 エンフィールド銃用の紙薬莢（ミニエー弾）"
       - "&7黒色火薬と鉛弾を紙で包んだ前装銃用実包"
 
-# ダメージ設定
-damage:
-  # 距離によるダメージ減衰 (0.0 = 減衰なし, 1.0 = 射程外で0ダメージ)
-  falloff-enabled: true
-  falloff-rate: 0.5
+  RPG_AMMO:
+    display-name: "&4RPG弾頭 &7(RPG Rocket)"
+    material: FIREWORK_STAR
+    custom-model-data: 1070
+    lore:
+      - "&7RPG-7用のロケット弾頭"
 
-# エフェクト設定
-effects:
-  # 銃を発砲した際の反動（リコイル）で視点（カメラ角度）を強制移動させるか
-  # ※アンチチートプラグイン（Vulcan, Grim, Spartan等）導入環境では視点の強制移動が
-  #   Aimbot/BadPacketsと誤検知される場合があるため、デフォルトで false（無効）にしています。
-  enable-camera-recoil: false
-  # 視点移動の代わりに、発砲時に少し後ろへ押し戻される物理的な反動（ノックバック）を適用するか
-  enable-knockback-recoil: false
-  knockback-recoil-strength: 0.08
-  # 発砲時のサウンド音量・ピッチ (軽めでシャープな銃撃音に調整)
-  shoot-volume: 0.9
-  shoot-pitch: 1.4
-  # リロード完了時のサウンド
-  reload-complete-sound: ENTITY_EXPERIENCE_ORB_PICKUP
-  # スナイパー等クールダウン完了時のサウンド (ボルトアクション風カチッ音)
-  cooldown-finish-sound: BLOCK_LEVER_CLICK
-  # マズルフラッシュの強さ (NONE=なし / LOW=控えめ / NORMAL=標準 / HIGH=強め)
-  muzzle-flash-level: NORMAL
-  # 発砲時の煙（銃煙・黒色火薬煙）の強さ (NONE=なし / LOW=控えめ / NORMAL=標準 / HIGH=強め)
-  muzzle-smoke-level: NORMAL
-  # ADS中の発砲者本人視点でのマズル演出上限 (NONE=非表示 / LOW=控えめ / NORMAL=通常)
-  ads-self-muzzle-level: LOW
-
-# アクションバーHUD設定
-hud:
-  # 銃・マガジン保持時の常時アクションバーHUDを有効にするか
-  enabled: true
-  # HUDの更新間隔 (tick: 2tick = 0.1秒)
-  update-interval-ticks: 2
+  GRENADE_AMMO:
+    display-name: "&2グレネード弾 &7(Grenade Round)"
+    material: GREEN_DYE
+    custom-model-data: 1080
+    lore:
+      - "&7グレネードランチャー用の榴弾"

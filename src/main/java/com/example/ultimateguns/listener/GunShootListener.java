@@ -367,10 +367,8 @@ public class GunShootListener implements Listener {
         ParticleUtil.playMuzzleFlash(player, muzzleLocation, gunType, isAiming,
                 flashLevel, smokeLevel, adsSelfLevel, plugin.getLogger());
 
-        // スニークADS中または地上静止時はADS扱いにし、動的スプレッドを算出
-        boolean isMoving = plugin.getWeaponSpreadManager().isMovingHorizontally(player);
-        boolean isAds = isAiming || (player.isOnGround() && !isMoving);
-        double finalSpread = plugin.getWeaponSpreadManager().calculateFinalSpread(player, isAds, data);
+        // 実際のスニークADS状態をそのまま渡して動的スプレッドを算出（ADS中は基礎ブレが集弾）
+        double finalSpread = plugin.getWeaponSpreadManager().calculateFinalSpread(player, isAiming, data);
 
         boolean falloffEnabled = plugin.getConfig().getBoolean("damage.falloff-enabled", true);
         double falloffRate = plugin.getConfig().getDouble("damage.falloff-rate", 0.5);
