@@ -2,6 +2,7 @@ package com.example.ultimateguns.gun;
 
 import com.example.ultimateguns.UltimateGuns;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
@@ -307,7 +308,7 @@ public class GunItem {
         if (lore == null) {
             lore = new ArrayList<>();
         } else {
-            lore = new ArrayList<>(lore);
+            lore = stripDefaultItalic(lore);
         }
         updateOrAppendLoreLine(lore, "残弾数:", toLegacyComponent("&7残弾数: &f" + count + "/" + max));
         meta.lore(lore);
@@ -378,7 +379,7 @@ public class GunItem {
                 if (lore == null) {
                     lore = new ArrayList<>();
                 } else {
-                    lore = new ArrayList<>(lore);
+                    lore = stripDefaultItalic(lore);
                 }
                 updateOrAppendLoreLine(lore, "弾数:", toLegacyComponent("&7弾数: &f" + count + "/" + data.getMagazineSize()));
                 meta.lore(lore);
@@ -408,8 +409,12 @@ public class GunItem {
         GunData data = plugin.getGunManager().getGunData(type);
         if (data == null) return;
 
-        // 旧バージョンの [⚡ RELOADING...] 表記等が残っていた場合も純粋な銃名へ復元
+        // 旧バージョンの [⚡ RELOADING...] 表記等が残っていた場合も純粋な銃名へ復元（非イタリック）
         meta.displayName(toLegacyComponent(data.getDisplayName()));
+        List<Component> existingLore = meta.lore();
+        if (existingLore != null && !existingLore.isEmpty()) {
+            meta.lore(stripDefaultItalic(existingLore));
+        }
         if (!meta.hasUseCooldown()) {
             applyCooldownGroup(meta, type, data);
         }
@@ -499,11 +504,39 @@ public class GunItem {
     }
 
     /**
-     * レガシーカラーコード文字列をAdventureコンポーネントに変換する
+     * レガシーカラーコード文字列をアイテム名・Lore用の非イタリック Adventure コンポーネントに変換する
+     * Minecraft のデフォルト斜体（italic: true）を明示的に無効化し、&o が指定された箇所のみ斜体を維持する
      * @param text カラーコード付き文字列
-     * @return Adventure Component
+     * @return 非イタリック設定済みの Adventure Component
+     */
+    public static Component toItemComponent(String text) {
+        if (text == null || text.isEmpty()) {
+            return Component.empty().decoration(TextDecoration.ITALIC, false);
+        }
+        return LegacyComponentSerializer.legacyAmpersand()
+                .deserialize(text)
+                .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+    }
+
+    /**
+     * 既存アイテムの Lore 各行からデフォルトの斜体継承を取り除く
+     */
+    public static List<Component> stripDefaultItalic(List<Component> lore) {
+        List<Component> normalized = new ArrayList<>(lore.size());
+        for (Component line : lore) {
+            normalized.add(line == null
+                    ? Component.empty().decoration(TextDecoration.ITALIC, false)
+                    : line.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+        }
+        return normalized;
+    }
+
+    /**
+     * レガシーカラーコード文字列をアイテム表示用 Adventure コンポーネントに変換する
+     * @param text カラーコード付き文字列
+     * @return 非イタリック設定済みの Adventure Component
      */
     private Component toLegacyComponent(String text) {
-        return LegacyComponentSerializer.legacyAmpersand().deserialize(text);
+        return toItemComponent(text);
     }
 }
