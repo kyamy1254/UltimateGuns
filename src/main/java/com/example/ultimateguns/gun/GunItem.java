@@ -111,6 +111,32 @@ public class GunItem {
     }
 
     /**
+     * 銃アイテムにADSモデル表示フラグ (flags[0]) が立っているか判定する
+     */
+    public boolean isAdsModelState(ItemStack item) {
+        if (!isGun(item)) return false;
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null || !meta.hasCustomModelDataComponent()) return false;
+        List<Boolean> flags = meta.getCustomModelDataComponent().getFlags();
+        return !flags.isEmpty() && Boolean.TRUE.equals(flags.get(0));
+    }
+
+    /**
+     * 銃アイテムのADSモデル表示フラグ (CustomModelDataComponent.flags[0]) を切り替える
+     * 状態が変わらない場合はItemMetaを書き換えない（不要な再装備モーションを防止）
+     */
+    public void setAdsModelState(ItemStack item, boolean ads) {
+        if (!isGun(item)) return;
+        if (isAdsModelState(item) == ads) return;
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return;
+        CustomModelDataComponent comp = meta.getCustomModelDataComponent();
+        comp.setFlags(List.of(ads));
+        meta.setCustomModelDataComponent(comp);
+        item.setItemMeta(meta);
+    }
+
+    /**
      * 指定したGunTypeの銃アイテムを生成する
      * 表示名は常に銃名のみ固定とし、残弾やリロード状態はアクションバーHUDへ集約する
      * @param type 銃種
@@ -141,8 +167,11 @@ public class GunItem {
         // 表示名は純粋な銃名のみに固定（動的ステータスはアクションバーHUDに表示）
         meta.displayName(toLegacyComponent(data.getDisplayName()));
 
-        // CustomModelDataComponent の設定
+        // CustomModelDataComponent の設定（ADSフラグは初期値false）
         applyCustomModelData(meta, data.getCustomModelData());
+        CustomModelDataComponent initComp = meta.getCustomModelDataComponent();
+        initComp.setFlags(List.of(false));
+        meta.setCustomModelDataComponent(initComp);
 
         // Loreの設定（config から読み込み、プレースホルダーを展開）
         List<String> loreStrings = plugin.getConfig().getStringList("guns." + type.getConfigKey() + ".lore");
@@ -395,6 +424,10 @@ public class GunItem {
                 applyCustomModelData(meta, data.getCustomModelData());
             }
         }
+        // リロード開始・終了時はADSフラグを確実にオフにする
+        CustomModelDataComponent reloadComp = meta.getCustomModelDataComponent();
+        reloadComp.setFlags(List.of(false));
+        meta.setCustomModelDataComponent(reloadComp);
         item.setItemMeta(meta);
     }
 

@@ -339,18 +339,21 @@ public class GunShootListener implements Listener {
         // 弾数を減らす
         plugin.getGunItem().setAmmoCount(gunItem, ammoCount - data.getAmmoPerShot());
 
+        // スニークADS中か判定（弾道原点やエフェクトに反映）
+        boolean isAiming = plugin.getAdsManager().isAiming(player);
+
         // 発砲サウンド・設定パーティクル再生
         float volume = (float) plugin.getConfig().getDouble("effects.shoot-volume", 1.0);
         float pitch  = (float) plugin.getConfig().getDouble("effects.shoot-pitch", 1.0);
-        ParticleUtil.playShootEffect(player, data.getSoundShoot(), data.getParticleShoot(), volume, pitch, plugin.getLogger());
+        ParticleUtil.playShootEffect(player, data.getSoundShoot(), data.getParticleShoot(), volume, pitch, isAiming, plugin.getLogger());
 
-        // 手元右側の銃口位置を取得してマズルフラッシュを表示
-        Location muzzleLocation = ParticleUtil.getRightHandMuzzleLocation(player);
-        ParticleUtil.playMuzzleFlash(muzzleLocation, plugin.getLogger());
+        // ADS状態に応じた銃口位置を取得してマズルフラッシュを表示
+        Location muzzleLocation = ParticleUtil.getMuzzleLocation(player, isAiming);
+        ParticleUtil.playMuzzleFlash(muzzleLocation, gunType, plugin.getLogger());
 
         // スニークADS中または地上静止時はADS扱いにし、動的スプレッドを算出
         boolean isMoving = plugin.getWeaponSpreadManager().isMovingHorizontally(player);
-        boolean isAds = plugin.getAdsManager().isAiming(player) || (player.isOnGround() && !isMoving);
+        boolean isAds = isAiming || (player.isOnGround() && !isMoving);
         double finalSpread = plugin.getWeaponSpreadManager().calculateFinalSpread(player, isAds, data);
 
         boolean falloffEnabled = plugin.getConfig().getBoolean("damage.falloff-enabled", true);
@@ -358,7 +361,7 @@ public class GunShootListener implements Listener {
 
         // 発砲方式の分岐
         if (gunType == GunType.SHOTGUN) {
-            ShotgunPolarDispersion.shootShotgun(player, data, muzzleLocation, finalSpread, activeGunDamage, falloffEnabled, falloffRate);
+            ShotgunPolarDispersion.shootShotgun(player, data, muzzleLocation, finalSpread, activeGunDamage, falloffEnabled, falloffRate, isAiming);
         } else if (gunType == GunType.RPG7) {
             shootRpgProjectile(player, data, muzzleLocation, finalSpread);
         } else if (gunType == GunType.GRENADE_LAUNCHER) {
@@ -366,7 +369,7 @@ public class GunShootListener implements Listener {
         } else {
             int pellets = Math.max(1, data.getPellets());
             for (int i = 0; i < pellets; i++) {
-                performHitScan(player, data, muzzleLocation, finalSpread);
+                performHitScan(player, data, muzzleLocation, finalSpread, isAiming);
             }
         }
 
@@ -499,7 +502,7 @@ public class GunShootListener implements Listener {
     /**
      * RayTrace による HitScan 判定
      */
-    private void performHitScan(Player player, GunData data, Location muzzleLocation, double spread) {
+    private void performHitScan(Player player, GunData data, Location muzzleLocation, double spread, boolean isAiming) {
         Location eyeLocation = player.getEyeLocation();
         World world = eyeLocation.getWorld();
         if (world == null) return;
@@ -526,7 +529,7 @@ public class GunShootListener implements Listener {
 
         if (result == null) {
             Location endLoc = muzzleLocation.clone().add(direction.clone().multiply(data.getRange()));
-            ParticleUtil.playBulletTrail(muzzleLocation, endLoc);
+            ParticleUtil.playBulletTrail(muzzleLocation, endLoc, data.getType(), isAiming);
             return;
         }
 
@@ -552,12 +555,12 @@ public class GunShootListener implements Listener {
                     ParticleUtil.playEntityHitEffect(hitLocation);
                 }
             }
-            ParticleUtil.playBulletTrail(muzzleLocation, hitLocation);
+            ParticleUtil.playBulletTrail(muzzleLocation, hitLocation, data.getType(), isAiming);
 
         } else if (result.getHitBlock() != null) {
             Location blockHit = result.getHitPosition().toLocation(world);
-            ParticleUtil.playHitEffect(blockHit);
-            ParticleUtil.playBulletTrail(muzzleLocation, blockHit);
+            ParticleUtil.playBlockHitEffect(blockHit, result.getHitBlock());
+            ParticleUtil.playBulletTrail(muzzleLocation, blockHit, data.getType(), isAiming);
         }
     }
 

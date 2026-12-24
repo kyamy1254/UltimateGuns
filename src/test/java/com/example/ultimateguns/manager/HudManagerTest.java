@@ -1,5 +1,6 @@
 package com.example.ultimateguns.manager;
 
+import com.example.ultimateguns.gun.GunType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,5 +47,18 @@ class HudManagerTest {
         assertEquals(-0.75, AdsManager.calculateZoomModifierAmount(5), 1e-6);
         // 上限クランプ検証
         assertEquals(-0.75, AdsManager.calculateZoomModifierAmount(10), 1e-6);
+    }
+
+    @Test
+    @DisplayName("ADS専用一人称中央構えモデルの対応銃種判定が正しく動作する")
+    void adsPoseSupportMatchesConfiguredWeapons() {
+        assertTrue(AdsManager.hasAdsPose(GunType.PISTOL));
+        assertTrue(AdsManager.hasAdsPose(GunType.SHOTGUN));
+        assertTrue(AdsManager.hasAdsPose(GunType.SNIPER));
+        assertTrue(AdsManager.hasAdsPose(GunType.SMG));
+        assertTrue(AdsManager.hasAdsPose(GunType.ENFIELD_M1861));
+        assertFalse(AdsManager.hasAdsPose(GunType.RPG7));
+        assertFalse(AdsManager.hasAdsPose(GunType.GRENADE_LAUNCHER));
+        assertFalse(AdsManager.hasAdsPose(null));
     }
 }

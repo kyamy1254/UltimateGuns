@@ -24,7 +24,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * スニークによるADS（覗き込み）状態とズーム用Transient AttributeModifierを管理するクラス
+ * スニークによるADS（覗き込み）状態、一人称ADSモデルフラグ、およびズーム用Transient AttributeModifierを管理するクラス
  * ポーションエフェクトを使わず非永続の属性モディファイアを用いることで、
  * クラッシュ残留や他ポーションとの競合を完全に防止する
  */
@@ -54,6 +54,17 @@ public class AdsManager implements Listener {
     }
 
     /**
+     * 指定銃種がADS専用の一人称中央構えモデルを持つかどうかを返す
+     */
+    public static boolean hasAdsPose(GunType gunType) {
+        if (gunType == null) return false;
+        return switch (gunType) {
+            case PISTOL, SHOTGUN, SNIPER, SMG, ENFIELD_M1861 -> true;
+            case RPG7, GRENADE_LAUNCHER -> false;
+        };
+    }
+
+    /**
      * プレイヤーが現在ADS中かどうかを返す
      */
     public boolean isAiming(Player player) {
@@ -61,7 +72,7 @@ public class AdsManager implements Listener {
     }
 
     /**
-     * プレイヤーのADS状態とズームモディファイアを最新化する
+     * プレイヤーのADS状態・一人称モデルフラグ・ズームモディファイアを最新化する
      * @param player 対象プレイヤー
      * @param sneaking スニーク中か
      * @param handItem メインハンド予定（または現在）のアイテム
@@ -89,32 +100,46 @@ public class AdsManager implements Listener {
 
         aimingPlayers.add(player.getUniqueId());
         applyZoomModifier(player, data.getAdsZoomLevel());
+
+        // ADS専用モデルを持つ銃のみ flags[0] = true にして画面中央構えへ切り替える
+        if (hasAdsPose(gunType)) {
+            plugin.getGunItem().setAdsModelState(handItem, true);
+        }
     }
 
     /**
-     * プレイヤーのADS状態を解除し、ズーム用属性モディファイアを削除する
+     * プレイヤーのADS状態を解除し、ズーム用属性モディファイアと銃のADSフラグを戻す
      */
     public void exitAds(Player player) {
         if (player == null) return;
         aimingPlayers.remove(player.getUniqueId());
         removeZoomModifier(player);
+        clearAdsFlagsInInventory(player);
     }
 
     /**
-     * プラグイン停止・リロード時に全プレイヤーのADSモディファイアを安全にクリーンアップする
+     * プラグイン停止・リロード時に全プレイヤーのADSモディファイアとADSモデルフラグを安全にクリーンアップする
      */
     public void cleanupAll() {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             removeZoomModifier(player);
+            clearAdsFlagsInInventory(player);
         }
         aimingPlayers.clear();
+    }
+
+    private void clearAdsFlagsInInventory(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (plugin.getGunItem().isAdsModelState(item)) {
+                plugin.getGunItem().setAdsModelState(item, false);
+            }
+        }
     }
 
     private void applyZoomModifier(Player player, int zoomLevel) {
         AttributeInstance attr = player.getAttribute(Attribute.MOVEMENT_SPEED);
         if (attr == null) return;
 
-        // 重複追加による例外を防ぐため既存のADSモディファイアを先に除去
         attr.removeModifier(adsZoomKey);
 
         double amount = calculateZoomModifierAmount(zoomLevel);
@@ -144,6 +169,11 @@ public class AdsManager implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onItemHeld(PlayerItemHeldEvent event) {
         Player player = event.getPlayer();
+        // 直前まで持っていた銃のADSモデルフラグを確実にオフへ戻す
+        ItemStack prevItem = player.getInventory().getItem(event.getPreviousSlot());
+        if (plugin.getGunItem().isAdsModelState(prevItem)) {
+            plugin.getGunItem().setAdsModelState(prevItem, false);
+        }
         ItemStack nextItem = player.getInventory().getItem(event.getNewSlot());
         updateAdsState(player, player.isSneaking(), nextItem);
     }
@@ -151,8 +181,12 @@ public class AdsManager implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerDrop(PlayerDropItemEvent event) {
         Player player = event.getPlayer();
+        ItemStack dropped = event.getItemDrop().getItemStack();
+        if (plugin.getGunItem().isAdsModelState(dropped)) {
+            plugin.getGunItem().setAdsModelState(dropped, false);
+            event.getItemDrop().setItemStack(dropped);
+        }
         if (aimingPlayers.contains(player.getUniqueId())) {
-            // ドロップ直後のメインハンド再確認（1tick後）
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 if (player.isOnline()) {
                     updateAdsState(player, player.isSneaking(), player.getInventory().getItemInMainHand());

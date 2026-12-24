@@ -1,0 +1,15 @@
+{
+  "parent": "ultimateguns:item/pistol",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [0, -90, 45],
+      "translation": [4.25, 3.5, 0.5],
+      "scale": [0.75, 0.75, 2]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 90, -45],
+      "translation": [4.25, 3.5, 0.5],
+      "scale": [0.75, 0.75, 2]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "parent": "ultimateguns:item/smg",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [0, -90, 45],
+      "translation": [4.25, 3.25, 0.25],
+      "scale": [1.5, 1.5, 2.5]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 90, -45],
+      "translation": [8.0, 3.25, 0.25],
+      "scale": [1.5, 1.5, 2.5]
+    }
+  }
+}

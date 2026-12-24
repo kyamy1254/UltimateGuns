@@ -1,0 +1,10 @@
+{
+  "parent": "ultimateguns:item/m1861_enfield",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [-10, -80, 68],
+      "translation": [9.5, -2.0, -2.5],
+      "scale": [1.5, 1.5, 2.5]
+    }
+  }
+}

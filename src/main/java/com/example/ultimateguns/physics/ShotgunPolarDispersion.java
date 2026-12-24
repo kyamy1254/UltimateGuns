@@ -115,6 +115,21 @@ public class ShotgunPolarDispersion {
             Set<UUID> activeGunDamage,
             boolean falloffEnabled,
             double falloffRate) {
+        shootShotgun(player, data, muzzleLocation, maxSpreadRadius, activeGunDamage, falloffEnabled, falloffRate, false);
+    }
+
+    /**
+     * 幾何学的正多角形配置によってショットガンを発砲し、指定ペレット数のRayTraceおよび判定を実行する（距離減衰・ADS状態対応）
+     */
+    public static void shootShotgun(
+            Player player,
+            GunData data,
+            Location muzzleLocation,
+            double maxSpreadRadius,
+            Set<UUID> activeGunDamage,
+            boolean falloffEnabled,
+            double falloffRate,
+            boolean isAiming) {
         Location eyeLocation = player.getEyeLocation();
         World world = player.getWorld();
         Vector forward = eyeLocation.getDirection().normalize();
@@ -179,13 +194,13 @@ public class ShotgunPolarDispersion {
                 }
 
             } else if (blockResult != null) {
-                ParticleUtil.playHitEffect(hitLocation);
+                ParticleUtil.playBlockHitEffect(hitLocation, blockResult.getHitBlock());
             } else {
                 hitLocation = muzzleLocation.clone().add(pelletDirection.clone().multiply(maxRange));
             }
 
             if (hitLocation != null) {
-                ParticleUtil.playBulletTrail(muzzleLocation, hitLocation);
+                ParticleUtil.playBulletTrail(muzzleLocation, hitLocation, data.getType(), isAiming);
             }
         }
     }

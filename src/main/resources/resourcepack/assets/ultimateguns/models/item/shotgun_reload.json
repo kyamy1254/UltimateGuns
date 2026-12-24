@@ -1,0 +1,10 @@
+{
+  "parent": "ultimateguns:item/shotgun_2",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [20, -75, 15],
+      "translation": [10.5, -0.5, -2.5],
+      "scale": [1.5, 1.5, 2.5]
+    }
+  }
+}

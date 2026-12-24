@@ -1,0 +1,10 @@
+{
+  "parent": "ultimateguns:item/rpg7_2",
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [10, -85, 22],
+      "translation": [11.0, -1.0, 8.0],
+      "scale": [2.5, 2.5, 3]
+    }
+  }
+}
