@@ -119,11 +119,11 @@ public class HudManager implements Listener {
         StringBuilder sb = new StringBuilder();
         sb.append("&e");
         for (int i = 0; i < filled; i++) {
-            sb.append('▮');
+            sb.append('|');
         }
         sb.append("&7");
         for (int i = filled; i < safeLen; i++) {
-            sb.append('▯');
+            sb.append('|');
         }
         return sb.toString();
     }
@@ -203,7 +203,7 @@ public class HudManager implements Listener {
 
         // 弾切れ時の表示
         if (currentAmmo <= 0) {
-            return "&c⚠ 弾切れ &8| &c0 &8/ &7" + maxAmmo + " &8| &7予備: &b" + reserveText + " &8| &7[&eF&7]リロード";
+            return "&c⚠ 弾切れ &8| &c0 &8/ &7" + maxAmmo + " &8| &7予備: &b" + reserveText + " &8| &7[&eF/右クリック&7]リロード";
         }
 
         // 通常／ADS時の表示

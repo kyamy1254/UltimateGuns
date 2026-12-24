@@ -12,15 +12,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class HudManagerTest {
 
     @Test
-    @DisplayName("プログレスバーが0%・50%・100%・範囲外値に対して正しく描画される")
+    @DisplayName("プログレスバーが0%・50%・100%・範囲外値に対して | 形式で正しく描画される")
     void progressBarFormatsAndClampsCorrectly() {
-        assertEquals("&e&7▯▯▯▯▯▯▯▯▯▯", HudManager.buildProgressBar(0.0, 10));
-        assertEquals("&e▮▮▮▮▮&7▯▯▯▯▯", HudManager.buildProgressBar(0.5, 10));
-        assertEquals("&e▮▮▮▮▮▮▮▮▮▮&7", HudManager.buildProgressBar(1.0, 10));
+        assertEquals("&e&7||||||||||", HudManager.buildProgressBar(0.0, 10));
+        assertEquals("&e|||||&7|||||", HudManager.buildProgressBar(0.5, 10));
+        assertEquals("&e||||||||||&7", HudManager.buildProgressBar(1.0, 10));
         // 範囲外やNaNのクランプ確認
-        assertEquals("&e&7▯▯▯▯▯", HudManager.buildProgressBar(-0.5, 5));
-        assertEquals("&e▮▮▮▮▮&7", HudManager.buildProgressBar(2.0, 5));
-        assertEquals("&e&7▯▯▯▯▯", HudManager.buildProgressBar(Double.NaN, 5));
+        assertEquals("&e&7|||||", HudManager.buildProgressBar(-0.5, 5));
+        assertEquals("&e|||||&7", HudManager.buildProgressBar(2.0, 5));
+        assertEquals("&e&7|||||", HudManager.buildProgressBar(Double.NaN, 5));
     }
 
     @Test

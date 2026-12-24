@@ -67,7 +67,7 @@
   - 拳銃・ショットガン・スナイパー・SMG・グレネードランチャー・M1861 エンフィールド銃では、`CustomModelDataComponent` の `flags[0]`（`crossbow.json` の `minecraft:condition`）により一人称モデルが自動的に画面中央構え（`*_ads.json`）へ切り替わります（スロット切替・ドロップ・リロード・死亡・ログアウト時に自動リセット）。
 - **リロード傾きポーズ＆インベントリアイコン**: リロード中（`3001`〜`3007`）は銃を傾けて装填動作を表現する専用モデル（`*_reload.json`）に切り替わります。グレネードランチャーの GUI アイコンは平面アイコンモデル（`grenade_launcher_icon.json`）を使用します。
 - **武器別弾道・マズル同期・着弾破片演出 (`ParticleUtil`)**:
-  - 発砲マズル位置と弾道開始点を腰撃ち／ADS 状態に応じて同期し、ADS 中は目の直前（1.2m）をスキップして視界の妨げを防ぎます。さらに `effects.muzzle-flash-level` / `effects.muzzle-smoke-level`（`NONE` / `LOW` / `NORMAL` / `HIGH`）および `effects.ads-self-muzzle-level`（`NONE` / `LOW` / `NORMAL`）により、マズルフラッシュ・銃煙の強さや ADS 本人視点の控えめ表示をリアルタイムに調整できます。
+  - 発砲マズル位置と弾道開始点を腰撃ち／ADS 状態に応じて同期し、ADS 中は目の直前（1.2m）をスキップして視界の妨げを防ぎます。マズルフラッシュは短寿命の `CRIT` 火花＋前方へ素早く抜ける `SMALL_FLAME` で滞留時間を短縮し、銃煙（`CAMPFIRE_COSY_SMOKE` / `SMOKE` / `CLOUD`）は上向きの初速ベクトルを付与して視界から素早く上昇させます。さらに `effects.muzzle-flash-level` / `effects.muzzle-smoke-level`（`NONE` / `LOW` / `NORMAL` / `HIGH`）および `effects.ads-self-muzzle-level`（`NONE` / `LOW` / `NORMAL`）によりリアルタイム調整が可能です。
   - 銃種別の弾道カラー・粒子サイズ（拳銃・SMG の曳光色、スナイパーの白煙＋金曳光、ショットガンの散弾軌跡、M1861 の黒色火薬煙＋白煙トレイル）と最大点数キャップによる長射程自動間引きを備えます。
   - ブロック着弾時には着弾ブロック材質に応じた破片パーティクル（`Particle.BLOCK`）と材質別ヒット音を再生します。
 - **アクションバー常時 HUD ＆ 静的アイテム名（非イタリック統一）**: 銃本体のアイテム表示名は常に純粋な銃名のみに固定し、残弾数・予備マガジン数・ADS バッジ・リロード進捗バー・各種通知はすべてアクションバーへ集約しています（チェスト整理用として Lore 末尾の弾数表記のみ維持）。また、すべての銃・弾薬・マガジンのアイテム名および Lore は `TextDecoration.ITALIC = FALSE` を明示設定してデフォルト斜体を解除しています。

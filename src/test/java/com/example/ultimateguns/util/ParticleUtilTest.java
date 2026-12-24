@@ -1,6 +1,7 @@
 package com.example.ultimateguns.util;
 
 import com.example.ultimateguns.gun.GunType;
+import org.bukkit.Particle;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -86,5 +87,19 @@ class ParticleUtilTest {
                 ParticleUtil.effectiveAdsSelfLevel(ParticleUtil.EffectLevel.NORMAL, ParticleUtil.EffectLevel.NONE));
         assertEquals(ParticleUtil.EffectLevel.LOW,
                 ParticleUtil.effectiveAdsSelfLevel(ParticleUtil.EffectLevel.HIGH, ParticleUtil.EffectLevel.LOW));
+    }
+
+    @Test
+    @DisplayName("煙パーティクル判定と上向き上昇速度が正しく設定されている")
+    void smokeParticleDetectionAndRiseVelocity() {
+        assertTrue(ParticleUtil.isSmokeParticle(Particle.CAMPFIRE_COSY_SMOKE));
+        assertTrue(ParticleUtil.isSmokeParticle(Particle.SMOKE));
+        assertTrue(ParticleUtil.isSmokeParticle(Particle.CLOUD));
+        assertFalse(ParticleUtil.isSmokeParticle(Particle.CRIT));
+        assertFalse(ParticleUtil.isSmokeParticle(Particle.SMALL_FLAME));
+
+        assertTrue(ParticleUtil.getSmokeRiseVelocityY(Particle.CAMPFIRE_COSY_SMOKE) > 0.12);
+        assertTrue(ParticleUtil.getSmokeRiseVelocityY(Particle.SMOKE) > 0.10);
+        assertTrue(ParticleUtil.getSmokeRiseVelocityY(Particle.CLOUD) > 0.10);
     }
 }

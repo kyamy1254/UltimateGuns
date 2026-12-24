@@ -34,6 +34,34 @@ public final class ParticleUtil {
 
     /** 他プレイヤー向けパーティクル配信の最大距離 (64ブロックの2乗) */
     private static final double PARTICLE_VIEW_DISTANCE_SQUARED = 64.0 * 64.0;
+    /** 銃煙パーティクルの上昇速度 (ブロック/tick) */
+    private static final double SMOKE_RISE_VY_CAMPFIRE = 0.18;
+    private static final double SMOKE_RISE_VY_NORMAL = 0.15;
+    private static final double SMOKE_RISE_VY_CLOUD = 0.13;
+
+    /**
+     * 煙系パーティクル（上昇速度を付与すべき種別）か判定する
+     */
+    public static boolean isSmokeParticle(Particle particle) {
+        return particle == Particle.SMOKE
+                || particle == Particle.LARGE_SMOKE
+                || particle == Particle.CAMPFIRE_COSY_SMOKE
+                || particle == Particle.CAMPFIRE_SIGNAL_SMOKE
+                || particle == Particle.CLOUD;
+    }
+
+    /**
+     * 煙パーティクル種別ごとの上向き基準初速 (ブロック/tick) を返す
+     */
+    public static double getSmokeRiseVelocityY(Particle particle) {
+        if (particle == Particle.CAMPFIRE_COSY_SMOKE || particle == Particle.CAMPFIRE_SIGNAL_SMOKE) {
+            return SMOKE_RISE_VY_CAMPFIRE;
+        }
+        if (particle == Particle.CLOUD) {
+            return SMOKE_RISE_VY_CLOUD;
+        }
+        return SMOKE_RISE_VY_NORMAL;
+    }
 
     /**
      * 設定文字列から EffectLevel を安全に解決する
@@ -235,6 +263,7 @@ public final class ParticleUtil {
         Particle particle = resolveParticle(particleName);
         if (particle != null && particle != Particle.FLAME) {
             Location muzzle = getMuzzleLocation(player, isAds);
+            Vector forward = player.getEyeLocation().getDirection().clone().normalize();
             int worldDustCount = scaleParticleCount(3, smokeLevel);
             int worldOtherCount = scaleParticleCount(4, smokeLevel);
             double worldSpread = smokeLevel == EffectLevel.LOW ? 0.04 : (smokeLevel == EffectLevel.HIGH ? 0.11 : 0.08);
@@ -253,6 +282,15 @@ public final class ParticleUtil {
                         Particle.DustOptions selfDust = new Particle.DustOptions(Color.GRAY, selfLevel == EffectLevel.LOW ? 0.5f : 0.9f);
                         player.spawnParticle(particle, selfMuzzle, selfCount, 0.02, 0.02, 0.02, 0.005, selfDust);
                     }
+                } else if (isSmokeParticle(particle)) {
+                    if (worldOtherCount > 0) {
+                        spawnRisingSmokeForOthers(world, player, particle, muzzle, forward, worldOtherCount, worldSpread);
+                    }
+                    int selfCount = scaleParticleCount(4, selfLevel);
+                    if (selfCount > 0) {
+                        double selfSpread = selfLevel == EffectLevel.LOW ? 0.03 : 0.06;
+                        spawnRisingSmokeForPlayer(player, particle, selfMuzzle, forward, selfCount, selfSpread);
+                    }
                 } else {
                     if (worldOtherCount > 0) {
                         spawnParticleForOthers(world, player, particle, muzzle, worldOtherCount, worldSpread, worldSpread * 0.75, worldSpread, 0.02, null);
@@ -268,6 +306,10 @@ public final class ParticleUtil {
                     if (worldDustCount > 0) {
                         world.spawnParticle(particle, muzzle, worldDustCount, 0.05, 0.05, 0.05, 0.01,
                                 new Particle.DustOptions(Color.GRAY, smokeLevel == EffectLevel.LOW ? 0.65f : 1.0f));
+                    }
+                } else if (isSmokeParticle(particle)) {
+                    if (worldOtherCount > 0) {
+                        spawnRisingSmokeForWorld(world, particle, muzzle, forward, worldOtherCount, worldSpread);
                     }
                 } else if (worldOtherCount > 0) {
                     world.spawnParticle(particle, muzzle, worldOtherCount, worldSpread, worldSpread * 0.75, worldSpread, 0.02);
@@ -385,7 +427,119 @@ public final class ParticleUtil {
     }
 
     /**
+     * 短時間で消えるマズルフラッシュ（CRIT火花＋前方へ素早く抜けるSMALL_FLAME）をワールド全体へ再生する
+     */
+    private static void spawnSnappyFlashForWorld(World world, Location muzzle, Vector forward, int count, double spread) {
+        int critCount = Math.max(1, (count + 1) / 2);
+        int flameCount = Math.max(1, count / 2);
+        for (int i = 0; i < critCount; i++) {
+            Location pt = jitterLocation(muzzle, spread);
+            double vx = forward.getX() * 0.24 + (Math.random() - 0.5) * 0.08;
+            double vy = forward.getY() * 0.24 + (Math.random() - 0.5) * 0.08;
+            double vz = forward.getZ() * 0.24 + (Math.random() - 0.5) * 0.08;
+            world.spawnParticle(Particle.CRIT, pt, 0, vx, vy, vz, 1.0);
+        }
+        for (int i = 0; i < flameCount; i++) {
+            Location pt = jitterLocation(muzzle, spread * 0.7);
+            double vx = forward.getX() * 0.22 + (Math.random() - 0.5) * 0.04;
+            double vy = forward.getY() * 0.22 + 0.03 + (Math.random() - 0.5) * 0.04;
+            double vz = forward.getZ() * 0.22 + (Math.random() - 0.5) * 0.04;
+            world.spawnParticle(Particle.SMALL_FLAME, pt, 0, vx, vy, vz, 1.0);
+        }
+    }
+
+    /**
+     * 短時間で消えるマズルフラッシュを他プレイヤー向けに再生する
+     */
+    private static void spawnSnappyFlashForOthers(World world, Player excluded, Location muzzle, Vector forward, int count, double spread) {
+        int critCount = Math.max(1, (count + 1) / 2);
+        int flameCount = Math.max(1, count / 2);
+        for (int i = 0; i < critCount; i++) {
+            Location pt = jitterLocation(muzzle, spread);
+            double vx = forward.getX() * 0.24 + (Math.random() - 0.5) * 0.08;
+            double vy = forward.getY() * 0.24 + (Math.random() - 0.5) * 0.08;
+            double vz = forward.getZ() * 0.24 + (Math.random() - 0.5) * 0.08;
+            spawnParticleForOthers(world, excluded, Particle.CRIT, pt, 0, vx, vy, vz, 1.0, null);
+        }
+        for (int i = 0; i < flameCount; i++) {
+            Location pt = jitterLocation(muzzle, spread * 0.7);
+            double vx = forward.getX() * 0.22 + (Math.random() - 0.5) * 0.04;
+            double vy = forward.getY() * 0.22 + 0.03 + (Math.random() - 0.5) * 0.04;
+            double vz = forward.getZ() * 0.22 + (Math.random() - 0.5) * 0.04;
+            spawnParticleForOthers(world, excluded, Particle.SMALL_FLAME, pt, 0, vx, vy, vz, 1.0, null);
+        }
+    }
+
+    /**
+     * ADS中の本人視点向け：最も寿命の短いCRIT火花＋高速前方移動SMALL_FLAMEで視界を遮らない瞬発フラッシュ
+     */
+    private static void spawnSnappyFlashForSelf(Player shooter, Location muzzle, Vector forward, int count, double spread) {
+        for (int i = 0; i < count; i++) {
+            Location pt = jitterLocation(muzzle, spread);
+            double vx = forward.getX() * 0.28 + (Math.random() - 0.5) * 0.04;
+            double vy = forward.getY() * 0.28 + 0.02 + (Math.random() - 0.5) * 0.03;
+            double vz = forward.getZ() * 0.28 + (Math.random() - 0.5) * 0.04;
+            // 1発目は寿命の短いCRITで瞬発的に光らせ、複数時のみSMALL_FLAMEを1発添える
+            Particle p = (i == 0) ? Particle.CRIT : Particle.SMALL_FLAME;
+            shooter.spawnParticle(p, pt, 0, vx, vy, vz, 1.0);
+        }
+    }
+
+    /**
+     * 上方向へ素早く昇る銃煙をワールド全体へ再生する（count=0 の速度ベクトル指定を使用）
+     */
+    private static void spawnRisingSmokeForWorld(World world, Particle particle, Location muzzle, Vector forward, int count, double spread) {
+        double baseVy = getSmokeRiseVelocityY(particle);
+        for (int i = 0; i < count; i++) {
+            Location pt = jitterLocation(muzzle, spread);
+            double vx = forward.getX() * 0.05 + (Math.random() - 0.5) * 0.05;
+            double vy = baseVy + Math.random() * 0.06;
+            double vz = forward.getZ() * 0.05 + (Math.random() - 0.5) * 0.05;
+            world.spawnParticle(particle, pt, 0, vx, vy, vz, 1.0);
+        }
+    }
+
+    /**
+     * 上方向へ素早く昇る銃煙を他プレイヤー向けに再生する
+     */
+    private static void spawnRisingSmokeForOthers(World world, Player excluded, Particle particle, Location muzzle, Vector forward, int count, double spread) {
+        double baseVy = getSmokeRiseVelocityY(particle);
+        for (int i = 0; i < count; i++) {
+            Location pt = jitterLocation(muzzle, spread);
+            double vx = forward.getX() * 0.05 + (Math.random() - 0.5) * 0.05;
+            double vy = baseVy + Math.random() * 0.06;
+            double vz = forward.getZ() * 0.05 + (Math.random() - 0.5) * 0.05;
+            spawnParticleForOthers(world, excluded, particle, pt, 0, vx, vy, vz, 1.0, null);
+        }
+    }
+
+    /**
+     * 上方向へ素早く昇る銃煙を発砲者本人向けに再生する（視界外へ素早く抜けるよう上昇速度を少し強める）
+     */
+    private static void spawnRisingSmokeForPlayer(Player shooter, Particle particle, Location muzzle, Vector forward, int count, double spread) {
+        double baseVy = getSmokeRiseVelocityY(particle) + 0.03;
+        for (int i = 0; i < count; i++) {
+            Location pt = jitterLocation(muzzle, spread);
+            double vx = forward.getX() * 0.06 + (Math.random() - 0.5) * 0.035;
+            double vy = baseVy + Math.random() * 0.05;
+            double vz = forward.getZ() * 0.06 + (Math.random() - 0.5) * 0.035;
+            shooter.spawnParticle(particle, pt, 0, vx, vy, vz, 1.0);
+        }
+    }
+
+    private static Location jitterLocation(Location base, double spread) {
+        if (spread <= 0.0) return base;
+        return base.clone().add(
+                (Math.random() - 0.5) * spread * 2.0,
+                (Math.random() - 0.5) * spread * 1.4,
+                (Math.random() - 0.5) * spread * 2.0
+        );
+    }
+
+    /**
      * 銃種・ADS状態・強さ設定（フラッシュ／煙／ADS本人上限）に応じたマズルフラッシュと銃煙を表示する
+     * マズルフラッシュは短寿命の CRIT + 高速前方移動 SMALL_FLAME で滞留時間を抑え、
+     * 煙は上方向へ素早く昇る速度ベクトルを与えて連射時の視界悪化を防ぐ
      */
     public static void playMuzzleFlash(
             Player shooter, Location muzzleLocation, GunType gunType, boolean isAds,
@@ -396,67 +550,59 @@ public final class ParticleUtil {
             return;
         }
 
+        Vector forward = shooter != null
+                ? shooter.getEyeLocation().getDirection().clone().normalize()
+                : new Vector(0, 0, 0);
+
         int baseFlame = getMuzzleFlashFlameCount(gunType, false);
         int baseSmoke = getMuzzleFlashSmokeCount(gunType, false);
         int worldFlame = scaleParticleCount(baseFlame, flashLevel);
-        int worldCrit = gunType == GunType.SNIPER ? scaleParticleCount(4, flashLevel) : 0;
+        int worldCrit = gunType == GunType.SNIPER ? scaleParticleCount(3, flashLevel) : 0;
         int worldCampSmoke = scaleParticleCount(baseSmoke, smokeLevel);
         int worldCloud = gunType == GunType.ENFIELD_M1861 ? scaleParticleCount(3, smokeLevel) : 0;
-        double flameSpread = flashLevel == EffectLevel.LOW ? 0.015 : (flashLevel == EffectLevel.HIGH ? 0.06 : 0.035);
-        double smokeSpread = smokeLevel == EffectLevel.LOW ? 0.05 : (smokeLevel == EffectLevel.HIGH ? 0.18 : 0.12);
+        double flameSpread = flashLevel == EffectLevel.LOW ? 0.015 : (flashLevel == EffectLevel.HIGH ? 0.055 : 0.03);
+        double smokeSpread = smokeLevel == EffectLevel.LOW ? 0.04 : (smokeLevel == EffectLevel.HIGH ? 0.14 : 0.09);
 
         if (!isAds || shooter == null) {
             if (worldFlame > 0) {
-                world.spawnParticle(Particle.FLAME, muzzleLocation, worldFlame, flameSpread, flameSpread, flameSpread, 0.025);
-            }
-            if (worldCrit > 0) {
-                world.spawnParticle(Particle.CRIT, muzzleLocation, worldCrit, 0.05, 0.05, 0.05, 0.05);
+                spawnSnappyFlashForWorld(world, muzzleLocation, forward, worldFlame + worldCrit, flameSpread);
             }
             if (worldCampSmoke > 0) {
-                world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, muzzleLocation, worldCampSmoke, smokeSpread, smokeSpread * 0.75, smokeSpread, 0.025);
+                spawnRisingSmokeForWorld(world, Particle.CAMPFIRE_COSY_SMOKE, muzzleLocation, forward, worldCampSmoke, smokeSpread);
             }
             if (worldCloud > 0) {
-                world.spawnParticle(Particle.CLOUD, muzzleLocation, worldCloud, smokeSpread * 0.8, smokeSpread * 0.65, smokeSpread * 0.8, 0.02);
+                spawnRisingSmokeForWorld(world, Particle.CLOUD, muzzleLocation, forward, worldCloud, smokeSpread * 0.8);
             }
             return;
         }
 
         // ADS中：周囲の他プレイヤーにはグローバル設定に応じたフル演出を送信
         if (worldFlame > 0) {
-            spawnParticleForOthers(world, shooter, Particle.FLAME, muzzleLocation, worldFlame, flameSpread, flameSpread, flameSpread, 0.025, null);
-        }
-        if (worldCrit > 0) {
-            spawnParticleForOthers(world, shooter, Particle.CRIT, muzzleLocation, worldCrit, 0.05, 0.05, 0.05, 0.05, null);
+            spawnSnappyFlashForOthers(world, shooter, muzzleLocation, forward, worldFlame + worldCrit, flameSpread);
         }
         if (worldCampSmoke > 0) {
-            spawnParticleForOthers(world, shooter, Particle.CAMPFIRE_COSY_SMOKE, muzzleLocation, worldCampSmoke, smokeSpread, smokeSpread * 0.75, smokeSpread, 0.025, null);
+            spawnRisingSmokeForOthers(world, shooter, Particle.CAMPFIRE_COSY_SMOKE, muzzleLocation, forward, worldCampSmoke, smokeSpread);
         }
         if (worldCloud > 0) {
-            spawnParticleForOthers(world, shooter, Particle.CLOUD, muzzleLocation, worldCloud, smokeSpread * 0.8, smokeSpread * 0.65, smokeSpread * 0.8, 0.02, null);
+            spawnRisingSmokeForOthers(world, shooter, Particle.CLOUD, muzzleLocation, forward, worldCloud, smokeSpread * 0.8);
         }
 
-        // ADS中の本人視点：ads-self-muzzle-level を上限として視界を遮らない控えめ表示（NONEなら完全非表示）
+        // ADS中の本人視点：ads-self-muzzle-level を上限として視界を遮らない瞬発フラッシュ＆高速上昇煙を表示
         EffectLevel selfFlashLevel = effectiveAdsSelfLevel(flashLevel, adsSelfCap);
         EffectLevel selfSmokeLevel = effectiveAdsSelfLevel(smokeLevel, adsSelfCap);
         Location selfMuzzle = getAdsSelfMuzzleLocation(shooter, muzzleLocation);
 
         int selfFlame = scaleParticleCount(baseFlame, selfFlashLevel);
         if (selfFlame > 0) {
-            double sSpread = selfFlashLevel == EffectLevel.LOW ? 0.01 : 0.03;
-            shooter.spawnParticle(Particle.FLAME, selfMuzzle, selfFlame, sSpread, sSpread, sSpread, 0.008);
-        }
-        if (gunType == GunType.SNIPER) {
-            int selfCrit = scaleParticleCount(4, selfFlashLevel);
-            if (selfCrit > 0) {
-                shooter.spawnParticle(Particle.CRIT, selfMuzzle, selfCrit, 0.02, 0.02, 0.02, 0.02);
-            }
+            double sSpread = selfFlashLevel == EffectLevel.LOW ? 0.01 : 0.025;
+            spawnSnappyFlashForSelf(shooter, selfMuzzle, forward, selfFlame, sSpread);
         }
         if (gunType == GunType.ENFIELD_M1861) {
             int selfSmoke = scaleParticleCount(baseSmoke, selfSmokeLevel);
             if (selfSmoke > 0) {
-                double sSmokeSpread = selfSmokeLevel == EffectLevel.LOW ? 0.04 : 0.10;
-                shooter.spawnParticle(Particle.SMOKE, selfMuzzle, Math.max(1, selfSmoke), sSmokeSpread, sSmokeSpread * 0.7, sSmokeSpread, 0.012);
-                shooter.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, selfMuzzle, selfSmoke, sSmokeSpread, sSmokeSpread * 0.6, sSmokeSpread, 0.01);
+                double sSmokeSpread = selfSmokeLevel == EffectLevel.LOW ? 0.04 : 0.08;
+                spawnRisingSmokeForPlayer(shooter, Particle.SMOKE, selfMuzzle, forward, Math.max(1, selfSmoke), sSmokeSpread);
+                spawnRisingSmokeForPlayer(shooter, Particle.CAMPFIRE_COSY_SMOKE, selfMuzzle, forward, selfSmoke, sSmokeSpread);
             }
         }
     }
@@ -541,9 +687,13 @@ public final class ParticleUtil {
             if (Math.random() < accentChance) {
                 world.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, accentDust);
             }
-            // M1861は煙レベルに応じて発射直後の近距離にふわっとした白煙を追加
+            // M1861は煙レベルに応じて発射直後の近距離に上へ素早く抜ける白煙を追加
             if (gunType == GunType.ENFIELD_M1861 && cloudChance > 0.0 && d < 8.0 && Math.random() < cloudChance) {
-                world.spawnParticle(Particle.CLOUD, point, 1, 0.04, 0.04, 0.04, 0.005);
+                world.spawnParticle(Particle.CLOUD, point, 0,
+                        (Math.random() - 0.5) * 0.04,
+                        getSmokeRiseVelocityY(Particle.CLOUD),
+                        (Math.random() - 0.5) * 0.04,
+                        1.0);
             }
         }
     }
