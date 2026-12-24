@@ -228,11 +228,13 @@ public class GunShootListener implements Listener {
             return;
         }
 
-        // 弾数チェック
+        // 弾数チェック（弾切れ時は発射ボタンでも即リロード開始）
         int ammoCount = plugin.getGunItem().getAmmoCount(item);
         if (ammoCount <= 0) {
-            plugin.getHudManager().sendNotice(player, "&c⚠ 弾切れ！ &7[ &eFキー &7でリロード ]");
-            player.playSound(player.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
+            plugin.getReloadManager().startReload(player, gunType, item);
+            if (!plugin.getReloadManager().isReloading(player.getUniqueId(), gunType)) {
+                player.playSound(player.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
+            }
             return;
         }
 
@@ -288,9 +290,11 @@ public class GunShootListener implements Listener {
                 }
                 int currentAmmo = plugin.getGunItem().getAmmoCount(mainItem);
                 if (currentAmmo <= 0) {
-                    plugin.getHudManager().sendNotice(p, "&c⚠ 弾切れ！ &7[ &eFキー &7でリロード ]");
-                    p.playSound(p.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
                     cancelAutoFire(uuid);
+                    plugin.getReloadManager().startReload(p, gunType, mainItem);
+                    if (!plugin.getReloadManager().isReloading(uuid, gunType)) {
+                        p.playSound(p.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1.0f, 1.5f);
+                    }
                     return;
                 }
                 shoot(p, mainItem, gunType, data, currentAmmo);
@@ -342,14 +346,23 @@ public class GunShootListener implements Listener {
         // スニークADS中か判定（弾道原点やエフェクトに反映）
         boolean isAiming = plugin.getAdsManager().isAiming(player);
 
-        // 発砲サウンド・設定パーティクル再生
+        // 発砲サウンド・設定パーティクル再生（設定ファイルのマズルフラッシュ／煙強さをリアルタイム反映）
         float volume = (float) plugin.getConfig().getDouble("effects.shoot-volume", 1.0);
         float pitch  = (float) plugin.getConfig().getDouble("effects.shoot-pitch", 1.0);
-        ParticleUtil.playShootEffect(player, data.getSoundShoot(), data.getParticleShoot(), volume, pitch, isAiming, plugin.getLogger());
+        ParticleUtil.EffectLevel flashLevel = ParticleUtil.parseEffectLevel(
+                plugin.getConfig().getString("effects.muzzle-flash-level", "NORMAL"), ParticleUtil.EffectLevel.NORMAL);
+        ParticleUtil.EffectLevel smokeLevel = ParticleUtil.parseEffectLevel(
+                plugin.getConfig().getString("effects.muzzle-smoke-level", "NORMAL"), ParticleUtil.EffectLevel.NORMAL);
+        ParticleUtil.EffectLevel adsSelfLevel = ParticleUtil.parseEffectLevel(
+                plugin.getConfig().getString("effects.ads-self-muzzle-level", "LOW"), ParticleUtil.EffectLevel.LOW);
 
-        // ADS状態に応じた銃口位置を取得してマズルフラッシュを表示
+        ParticleUtil.playShootEffect(player, data.getSoundShoot(), data.getParticleShoot(),
+                volume, pitch, isAiming, smokeLevel, adsSelfLevel, plugin.getLogger());
+
+        // ADS状態・設定強さに応じたマズルフラッシュ＆銃煙を表示（ADS中は本人視点のみ上限キャップ適用）
         Location muzzleLocation = ParticleUtil.getMuzzleLocation(player, isAiming);
-        ParticleUtil.playMuzzleFlash(muzzleLocation, gunType, plugin.getLogger());
+        ParticleUtil.playMuzzleFlash(player, muzzleLocation, gunType, isAiming,
+                flashLevel, smokeLevel, adsSelfLevel, plugin.getLogger());
 
         // スニークADS中または地上静止時はADS扱いにし、動的スプレッドを算出
         boolean isMoving = plugin.getWeaponSpreadManager().isMovingHorizontally(player);
@@ -369,7 +382,7 @@ public class GunShootListener implements Listener {
         } else {
             int pellets = Math.max(1, data.getPellets());
             for (int i = 0; i < pellets; i++) {
-                performHitScan(player, data, muzzleLocation, finalSpread, isAiming);
+                performHitScan(player, data, muzzleLocation, finalSpread, isAiming, smokeLevel);
             }
         }
 
@@ -502,7 +515,8 @@ public class GunShootListener implements Listener {
     /**
      * RayTrace による HitScan 判定
      */
-    private void performHitScan(Player player, GunData data, Location muzzleLocation, double spread, boolean isAiming) {
+    private void performHitScan(Player player, GunData data, Location muzzleLocation, double spread,
+                                boolean isAiming, ParticleUtil.EffectLevel smokeLevel) {
         Location eyeLocation = player.getEyeLocation();
         World world = eyeLocation.getWorld();
         if (world == null) return;
@@ -529,7 +543,7 @@ public class GunShootListener implements Listener {
 
         if (result == null) {
             Location endLoc = muzzleLocation.clone().add(direction.clone().multiply(data.getRange()));
-            ParticleUtil.playBulletTrail(muzzleLocation, endLoc, data.getType(), isAiming);
+            ParticleUtil.playBulletTrail(muzzleLocation, endLoc, data.getType(), isAiming, smokeLevel);
             return;
         }
 
@@ -555,12 +569,12 @@ public class GunShootListener implements Listener {
                     ParticleUtil.playEntityHitEffect(hitLocation);
                 }
             }
-            ParticleUtil.playBulletTrail(muzzleLocation, hitLocation, data.getType(), isAiming);
+            ParticleUtil.playBulletTrail(muzzleLocation, hitLocation, data.getType(), isAiming, smokeLevel);
 
         } else if (result.getHitBlock() != null) {
             Location blockHit = result.getHitPosition().toLocation(world);
             ParticleUtil.playBlockHitEffect(blockHit, result.getHitBlock());
-            ParticleUtil.playBulletTrail(muzzleLocation, blockHit, data.getType(), isAiming);
+            ParticleUtil.playBulletTrail(muzzleLocation, blockHit, data.getType(), isAiming, smokeLevel);
         }
     }
 

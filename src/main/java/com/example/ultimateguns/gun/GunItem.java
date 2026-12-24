@@ -34,6 +34,8 @@ public class GunItem {
     public static final String MAG_AMMO_KEY = "mag_ammo";
     /** PDCキー: マガジン最大弾数 */
     public static final String MAG_MAX_AMMO_KEY = "mag_max_ammo";
+    /** マガジンの最大スタック数 */
+    public static final int MAX_MAGAZINE_STACK_SIZE = 16;
 
     private final UltimateGuns plugin;
     private final NamespacedKey gunTypeKey;
@@ -238,8 +240,8 @@ public class GunItem {
         if (magazineSize > 0) {
             meta.getPersistentDataContainer().set(magAmmoKey, PersistentDataType.INTEGER, magazineSize);
             meta.getPersistentDataContainer().set(magMaxAmmoKey, PersistentDataType.INTEGER, magazineSize);
-            // 弾込め済みマガジンはスタック不可（1個制限）
-            meta.setMaxStackSize(1);
+            // マガジンは最大16個までスタック可能
+            meta.setMaxStackSize(MAX_MAGAZINE_STACK_SIZE);
 
             meta.displayName(toLegacyComponent(displayName + " &8[&e" + magazineSize + " &8/ &7" + magazineSize + "&8]"));
             lore.add(toLegacyComponent(""));
@@ -248,8 +250,8 @@ public class GunItem {
         }
 
         item.setItemMeta(meta);
-        if (magazineSize > 0 && safeAmount > 1) {
-            item.setAmount(1);
+        if (magazineSize > 0 && safeAmount > MAX_MAGAZINE_STACK_SIZE) {
+            item.setAmount(MAX_MAGAZINE_STACK_SIZE);
         }
         return item;
     }
@@ -290,8 +292,8 @@ public class GunItem {
         count = Math.max(0, Math.min(count, max));
 
         meta.getPersistentDataContainer().set(magAmmoKey, PersistentDataType.INTEGER, count);
-        // 残弾ありならスタック不可(1)、空マガジンならスタック可(64)
-        meta.setMaxStackSize(count > 0 ? 1 : 64);
+        // マガジンは残弾数に関わらず最大16個までスタック可能（同一残弾のマガジン同士がスタックする）
+        meta.setMaxStackSize(MAX_MAGAZINE_STACK_SIZE);
 
         String displayName = plugin.getConfig().getString(configKey + ".display-name", ammoType.getConfigKey());
         if (count <= 0) {

@@ -1,6 +1,7 @@
 package com.example.ultimateguns;
 
 import com.example.ultimateguns.command.GunsCommand;
+import com.example.ultimateguns.config.GunConfigEditor;
 import com.example.ultimateguns.gun.GunItem;
 import com.example.ultimateguns.gun.GunManager;
 import com.example.ultimateguns.listener.CraftingListener;
@@ -14,10 +15,14 @@ import com.example.ultimateguns.manager.HudManager;
 import com.example.ultimateguns.manager.RecipeManager;
 import com.example.ultimateguns.manager.ReloadManager;
 import com.example.ultimateguns.physics.WeaponSpreadManager;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 
@@ -27,7 +32,7 @@ import java.nio.file.StandardCopyOption;
  */
 public class UltimateGuns extends JavaPlugin {
 
-    private static final int CURRENT_CONFIG_VERSION = 9;
+    private static final int CURRENT_CONFIG_VERSION = 10;
 
     private GunManager gunManager;
     private GunItem gunItem;
@@ -39,6 +44,7 @@ public class UltimateGuns extends JavaPlugin {
     private AdsManager adsManager;
     private HudManager hudManager;
     private GunShootListener gunShootListener;
+    private GunConfigEditor configEditor;
 
     @Override
     public void onEnable() {
@@ -150,6 +156,32 @@ public class UltimateGuns extends JavaPlugin {
         return gunShootListener;
     }
 
+    public GunConfigEditor getConfigEditor() {
+        return configEditor;
+    }
+
+    /**
+     * /guns config による設定変更をランタイムの各マネージャーへ即時反映する
+     * @param editedKey 変更された設定キー（一括反映時は null）
+     */
+    public void applyRuntimeConfigChange(String editedKey) {
+        if (editedKey == null || editedKey.startsWith("guns.")) {
+            if (gunManager != null) {
+                gunManager.loadGuns();
+            }
+        }
+        if (editedKey == null || editedKey.startsWith("ammo.")) {
+            if (recipeManager != null) {
+                recipeManager.registerRecipes();
+            }
+        }
+        if (editedKey == null || editedKey.startsWith("hud.")) {
+            if (hudManager != null) {
+                hudManager.start();
+            }
+        }
+    }
+
     /**
      * 設定ファイルが削除されている場合は再生成した上で設定を読み込み、バージョンが古い場合はバックアップを作成した上で自動更新する
      */
@@ -177,5 +209,16 @@ public class UltimateGuns extends JavaPlugin {
             saveResource("config.yml", true);
             reloadConfig();
         }
+
+        // デフォルト設定スナップショットを読み込み、コマンド設定エディタを最新化
+        YamlConfiguration defaults = new YamlConfiguration();
+        try (InputStream in = getResource("config.yml")) {
+            if (in != null) {
+                defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+            }
+        } catch (IOException e) {
+            getLogger().warning("デフォルト config.yml の読み込みに失敗しました: " + e.getMessage());
+        }
+        this.configEditor = new GunConfigEditor(configFile.toPath(), getConfig(), defaults);
     }
 }

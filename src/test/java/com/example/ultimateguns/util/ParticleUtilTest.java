@@ -1,5 +1,6 @@
 package com.example.ultimateguns.util;
 
+import com.example.ultimateguns.gun.GunType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,5 +46,45 @@ class ParticleUtilTest {
         // 0以下や不正パラメータへの安全ガード
         assertEquals(0.8, ParticleUtil.calculateTrailStep(0.0, 0.8, 60), 1e-6);
         assertEquals(0.2, ParticleUtil.calculateTrailStep(-5.0, 0.05, 0), 1e-6);
+    }
+
+    @Test
+    @DisplayName("ADS中の本人視点マズルフラッシュ粒子数が通常・他プレイヤー視点より控えめに抑えられる")
+    void adsSelfViewMuzzleFlashCountsAreReduced() {
+        // 従来（腰撃ち・他プレイヤー視点）
+        assertEquals(4, ParticleUtil.getMuzzleFlashFlameCount(GunType.PISTOL, false));
+        assertEquals(6, ParticleUtil.getMuzzleFlashFlameCount(GunType.SNIPER, false));
+        assertEquals(6, ParticleUtil.getMuzzleFlashFlameCount(GunType.ENFIELD_M1861, false));
+        assertEquals(6, ParticleUtil.getMuzzleFlashSmokeCount(GunType.ENFIELD_M1861, false));
+        assertEquals(0, ParticleUtil.getMuzzleFlashSmokeCount(GunType.SMG, false));
+
+        // ADS中の本人視点（控えめ）
+        assertEquals(1, ParticleUtil.getMuzzleFlashFlameCount(GunType.PISTOL, true));
+        assertEquals(1, ParticleUtil.getMuzzleFlashFlameCount(GunType.SNIPER, true));
+        assertEquals(1, ParticleUtil.getMuzzleFlashFlameCount(GunType.ENFIELD_M1861, true));
+        assertEquals(1, ParticleUtil.getMuzzleFlashSmokeCount(GunType.ENFIELD_M1861, true));
+        assertTrue(ParticleUtil.getMuzzleFlashFlameCount(GunType.SMG, true)
+                < ParticleUtil.getMuzzleFlashFlameCount(GunType.SMG, false));
+    }
+
+    @Test
+    @DisplayName("マズルフラッシュ・煙の強さ設定(NONE/LOW/NORMAL/HIGH)とADS本人上限が正しく計算される")
+    void effectLevelScalingAndAdsCapWorkCorrectly() {
+        assertEquals(ParticleUtil.EffectLevel.NONE, ParticleUtil.parseEffectLevel("none", ParticleUtil.EffectLevel.NORMAL));
+        assertEquals(ParticleUtil.EffectLevel.HIGH, ParticleUtil.parseEffectLevel("HIGH", ParticleUtil.EffectLevel.NORMAL));
+        assertEquals(ParticleUtil.EffectLevel.LOW, ParticleUtil.parseEffectLevel("invalid", ParticleUtil.EffectLevel.LOW));
+
+        assertEquals(0, ParticleUtil.scaleParticleCount(6, ParticleUtil.EffectLevel.NONE));
+        assertEquals(1, ParticleUtil.scaleParticleCount(6, ParticleUtil.EffectLevel.LOW));
+        assertEquals(6, ParticleUtil.scaleParticleCount(6, ParticleUtil.EffectLevel.NORMAL));
+        assertEquals(9, ParticleUtil.scaleParticleCount(6, ParticleUtil.EffectLevel.HIGH));
+
+        // グローバルと ADS 本人上限の弱い方が選ばれる
+        assertEquals(ParticleUtil.EffectLevel.NONE,
+                ParticleUtil.effectiveAdsSelfLevel(ParticleUtil.EffectLevel.NONE, ParticleUtil.EffectLevel.LOW));
+        assertEquals(ParticleUtil.EffectLevel.NONE,
+                ParticleUtil.effectiveAdsSelfLevel(ParticleUtil.EffectLevel.NORMAL, ParticleUtil.EffectLevel.NONE));
+        assertEquals(ParticleUtil.EffectLevel.LOW,
+                ParticleUtil.effectiveAdsSelfLevel(ParticleUtil.EffectLevel.HIGH, ParticleUtil.EffectLevel.LOW));
     }
 }

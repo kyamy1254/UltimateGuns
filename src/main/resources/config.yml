@@ -3,7 +3,7 @@
 # ========================================
 
 # 設定ファイルバージョン（自動更新用）
-config-version: 9
+config-version: 10
 
 # メッセージプレフィックス
 prefix: "&8[&6UltimateGuns&8]&r"
@@ -351,6 +351,12 @@ effects:
   reload-complete-sound: ENTITY_EXPERIENCE_ORB_PICKUP
   # スナイパー等クールダウン完了時のサウンド (ボルトアクション風カチッ音)
   cooldown-finish-sound: BLOCK_LEVER_CLICK
+  # マズルフラッシュの強さ (NONE=なし / LOW=控えめ / NORMAL=標準 / HIGH=強め)
+  muzzle-flash-level: NORMAL
+  # 発砲時の煙（銃煙・黒色火薬煙）の強さ (NONE=なし / LOW=控えめ / NORMAL=標準 / HIGH=強め)
+  muzzle-smoke-level: NORMAL
+  # ADS中の発砲者本人視点でのマズル演出上限 (NONE=非表示 / LOW=控えめ / NORMAL=通常)
+  ads-self-muzzle-level: LOW
 
 # アクションバーHUD設定
 hud:

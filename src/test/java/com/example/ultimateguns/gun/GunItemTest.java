@@ -44,4 +44,10 @@ class GunItemTest {
         assertEquals(1, normalized.size());
         assertEquals(TextDecoration.State.FALSE, normalized.get(0).decoration(TextDecoration.ITALIC));
     }
+
+    @Test
+    @DisplayName("マガジンの最大スタック数が16に設定されている")
+    void magazineMaxStackSizeIsSixteen() {
+        assertEquals(16, GunItem.MAX_MAGAZINE_STACK_SIZE);
+    }
 }

@@ -9,7 +9,7 @@ website: ''
 commands:
   guns:
     description: UltimateGuns メインコマンド
-    usage: /guns <give|ammo|mag|reload|list> [引数...]
+    usage: /guns <give|ammo|mag|config|reload|list> [引数...]
     permission: ultimateguns.use
     aliases: [gun, ug]
 
@@ -23,6 +23,9 @@ permissions:
   ultimateguns.reload:
     description: プラグインリロード権限
     default: op
+  ultimateguns.config:
+    description: ゲーム内からの設定閲覧・編集コマンド権限
+    default: op
   ultimateguns.admin:
     description: UltimateGuns 全権限
     default: op
@@ -30,3 +33,4 @@ permissions:
       ultimateguns.use: true
       ultimateguns.give: true
       ultimateguns.reload: true
+      ultimateguns.config: true

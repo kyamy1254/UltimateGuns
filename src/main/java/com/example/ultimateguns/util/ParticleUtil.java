@@ -24,6 +24,55 @@ import java.util.logging.Logger;
  */
 public final class ParticleUtil {
 
+    /** マズルフラッシュ・煙エフェクトの強さ段階 */
+    public enum EffectLevel {
+        NONE,
+        LOW,
+        NORMAL,
+        HIGH
+    }
+
+    /** 他プレイヤー向けパーティクル配信の最大距離 (64ブロックの2乗) */
+    private static final double PARTICLE_VIEW_DISTANCE_SQUARED = 64.0 * 64.0;
+
+    /**
+     * 設定文字列から EffectLevel を安全に解決する
+     */
+    public static EffectLevel parseEffectLevel(String raw, EffectLevel fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        try {
+            return EffectLevel.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return fallback;
+        }
+    }
+
+    /**
+     * 強さ段階に応じて基準粒子数をスケーリングする
+     */
+    public static int scaleParticleCount(int baseNormalCount, EffectLevel level) {
+        if (baseNormalCount <= 0 || level == null || level == EffectLevel.NONE) {
+            return 0;
+        }
+        return switch (level) {
+            case NONE -> 0;
+            case LOW -> Math.max(1, baseNormalCount / 4);
+            case NORMAL -> baseNormalCount;
+            case HIGH -> Math.max(baseNormalCount + 1, (int) Math.round(baseNormalCount * 1.5));
+        };
+    }
+
+    /**
+     * グローバル設定と ADS 本人視点上限のうち弱い方の強さ段階を返す
+     */
+    public static EffectLevel effectiveAdsSelfLevel(EffectLevel globalLevel, EffectLevel adsSelfCap) {
+        EffectLevel g = globalLevel != null ? globalLevel : EffectLevel.NORMAL;
+        EffectLevel c = adsSelfCap != null ? adsSelfCap : EffectLevel.LOW;
+        return g.ordinal() <= c.ordinal() ? g : c;
+    }
+
     /** 旧パーティクル名の互換マッピング */
     private static final Map<String, String> LEGACY_PARTICLE_MAP = Map.of(
             "SMOKE_LARGE", "LARGE_SMOKE",
@@ -157,6 +206,17 @@ public final class ParticleUtil {
     public static void playShootEffect(
             Player player, String soundName, String particleName,
             float volume, float pitch, boolean isAds, Logger logger) {
+        playShootEffect(player, soundName, particleName, volume, pitch, isAds,
+                EffectLevel.NORMAL, EffectLevel.LOW, logger);
+    }
+
+    /**
+     * 発砲エフェクト（サウンド・設定パーティクル）を煙レベル設定・ADS状態に応じて再生する
+     */
+    public static void playShootEffect(
+            Player player, String soundName, String particleName,
+            float volume, float pitch, boolean isAds,
+            EffectLevel smokeLevel, EffectLevel adsSelfCap, Logger logger) {
 
         Location loc = player.getEyeLocation();
         World world = player.getWorld();
@@ -168,14 +228,50 @@ public final class ParticleUtil {
             logger.warning("不明なサウンド: " + soundName);
         }
 
+        if (smokeLevel == EffectLevel.NONE) {
+            return;
+        }
+
         Particle particle = resolveParticle(particleName);
         if (particle != null && particle != Particle.FLAME) {
             Location muzzle = getMuzzleLocation(player, isAds);
-            if (particle == Particle.DUST) {
-                world.spawnParticle(particle, muzzle, 3, 0.05, 0.05, 0.05, 0.01,
-                        new Particle.DustOptions(Color.GRAY, 1.0f));
+            int worldDustCount = scaleParticleCount(3, smokeLevel);
+            int worldOtherCount = scaleParticleCount(4, smokeLevel);
+            double worldSpread = smokeLevel == EffectLevel.LOW ? 0.04 : (smokeLevel == EffectLevel.HIGH ? 0.11 : 0.08);
+
+            if (isAds) {
+                // ADS中：周囲の他プレイヤーにはグローバル設定どおり表示し、本人には上限キャップで控えめ表示
+                EffectLevel selfLevel = effectiveAdsSelfLevel(smokeLevel, adsSelfCap);
+                Location selfMuzzle = getAdsSelfMuzzleLocation(player, muzzle);
+                if (particle == Particle.DUST) {
+                    Particle.DustOptions dust = new Particle.DustOptions(Color.GRAY, smokeLevel == EffectLevel.LOW ? 0.65f : 1.0f);
+                    if (worldDustCount > 0) {
+                        spawnParticleForOthers(world, player, particle, muzzle, worldDustCount, 0.05, 0.05, 0.05, 0.01, dust);
+                    }
+                    int selfCount = scaleParticleCount(3, selfLevel);
+                    if (selfCount > 0) {
+                        Particle.DustOptions selfDust = new Particle.DustOptions(Color.GRAY, selfLevel == EffectLevel.LOW ? 0.5f : 0.9f);
+                        player.spawnParticle(particle, selfMuzzle, selfCount, 0.02, 0.02, 0.02, 0.005, selfDust);
+                    }
+                } else {
+                    if (worldOtherCount > 0) {
+                        spawnParticleForOthers(world, player, particle, muzzle, worldOtherCount, worldSpread, worldSpread * 0.75, worldSpread, 0.02, null);
+                    }
+                    int selfCount = scaleParticleCount(4, selfLevel);
+                    if (selfCount > 0) {
+                        double selfSpread = selfLevel == EffectLevel.LOW ? 0.03 : 0.06;
+                        player.spawnParticle(particle, selfMuzzle, selfCount, selfSpread, selfSpread * 0.7, selfSpread, 0.008);
+                    }
+                }
             } else {
-                world.spawnParticle(particle, muzzle, 4, 0.08, 0.06, 0.08, 0.02);
+                if (particle == Particle.DUST) {
+                    if (worldDustCount > 0) {
+                        world.spawnParticle(particle, muzzle, worldDustCount, 0.05, 0.05, 0.05, 0.01,
+                                new Particle.DustOptions(Color.GRAY, smokeLevel == EffectLevel.LOW ? 0.65f : 1.0f));
+                    }
+                } else if (worldOtherCount > 0) {
+                    world.spawnParticle(particle, muzzle, worldOtherCount, worldSpread, worldSpread * 0.75, worldSpread, 0.02);
+                }
             }
         } else if (particle == null && particleName != null && !particleName.isBlank() && logger != null) {
             logger.warning("不明なパーティクル: " + particleName);
@@ -217,29 +313,151 @@ public final class ParticleUtil {
     }
 
     /**
-     * 銃口位置でマズルフラッシュを表示する（旧互換オーバーロード）
+     * ADS中の本人視点向けに、照準直前を避けて少し前方・下寄りへ逃がしたマズル座標を返す
      */
-    public static void playMuzzleFlash(Location muzzleLocation, Logger logger) {
-        playMuzzleFlash(muzzleLocation, null, logger);
+    private static Location getAdsSelfMuzzleLocation(Player shooter, Location baseMuzzle) {
+        Vector forward = shooter.getEyeLocation().getDirection().clone().normalize();
+        return baseMuzzle.clone()
+                .add(forward.multiply(0.30))
+                .subtract(0, 0.05, 0);
     }
 
     /**
-     * 銃種に応じたマズルフラッシュ・黒色火薬煙を表示する
+     * 指定プレイヤーを除く周囲のプレイヤーへパーティクルを送信する
+     */
+    private static <T> void spawnParticleForOthers(
+            World world, Player excluded, Particle particle, Location location,
+            int count, double offsetX, double offsetY, double offsetZ, double extra, T data) {
+        for (Player viewer : world.getPlayers()) {
+            if (viewer.equals(excluded)) continue;
+            if (viewer.getLocation().distanceSquared(location) > PARTICLE_VIEW_DISTANCE_SQUARED) continue;
+            if (data != null) {
+                viewer.spawnParticle(particle, location, count, offsetX, offsetY, offsetZ, extra, data);
+            } else {
+                viewer.spawnParticle(particle, location, count, offsetX, offsetY, offsetZ, extra);
+            }
+        }
+    }
+
+    /**
+     * 銃種・視点条件（ADS本人向け控えめ表示か）に応じたマズルフラッシュ炎粒子数を返す
+     */
+    public static int getMuzzleFlashFlameCount(GunType gunType, boolean adsSelfView) {
+        if (adsSelfView) {
+            return 1;
+        }
+        if (gunType == GunType.ENFIELD_M1861 || gunType == GunType.SNIPER) {
+            return 6;
+        }
+        return 4;
+    }
+
+    /**
+     * M1861等の黒色火薬煙粒子数を視点条件（ADS本人向け控えめ表示か）に応じて返す
+     */
+    public static int getMuzzleFlashSmokeCount(GunType gunType, boolean adsSelfView) {
+        if (gunType != GunType.ENFIELD_M1861) {
+            return 0;
+        }
+        return adsSelfView ? 1 : 6;
+    }
+
+    /**
+     * 銃口位置でマズルフラッシュを表示する（旧互換オーバーロード）
+     */
+    public static void playMuzzleFlash(Location muzzleLocation, Logger logger) {
+        playMuzzleFlash(null, muzzleLocation, null, false, logger);
+    }
+
+    /**
+     * 銃種に応じたマズルフラッシュ・黒色火薬煙を表示する（旧互換オーバーロード）
      */
     public static void playMuzzleFlash(Location muzzleLocation, GunType gunType, Logger logger) {
+        playMuzzleFlash(null, muzzleLocation, gunType, false, logger);
+    }
+
+    /**
+     * 銃種・ADS状態に応じたマズルフラッシュ・黒色火薬煙を表示する（デフォルト強さオーバーロード）
+     */
+    public static void playMuzzleFlash(Player shooter, Location muzzleLocation, GunType gunType, boolean isAds, Logger logger) {
+        playMuzzleFlash(shooter, muzzleLocation, gunType, isAds,
+                EffectLevel.NORMAL, EffectLevel.NORMAL, EffectLevel.LOW, logger);
+    }
+
+    /**
+     * 銃種・ADS状態・強さ設定（フラッシュ／煙／ADS本人上限）に応じたマズルフラッシュと銃煙を表示する
+     */
+    public static void playMuzzleFlash(
+            Player shooter, Location muzzleLocation, GunType gunType, boolean isAds,
+            EffectLevel flashLevel, EffectLevel smokeLevel, EffectLevel adsSelfCap, Logger logger) {
         World world = muzzleLocation.getWorld();
         if (world == null) return;
+        if (flashLevel == EffectLevel.NONE && smokeLevel == EffectLevel.NONE) {
+            return;
+        }
 
+        int baseFlame = getMuzzleFlashFlameCount(gunType, false);
+        int baseSmoke = getMuzzleFlashSmokeCount(gunType, false);
+        int worldFlame = scaleParticleCount(baseFlame, flashLevel);
+        int worldCrit = gunType == GunType.SNIPER ? scaleParticleCount(4, flashLevel) : 0;
+        int worldCampSmoke = scaleParticleCount(baseSmoke, smokeLevel);
+        int worldCloud = gunType == GunType.ENFIELD_M1861 ? scaleParticleCount(3, smokeLevel) : 0;
+        double flameSpread = flashLevel == EffectLevel.LOW ? 0.015 : (flashLevel == EffectLevel.HIGH ? 0.06 : 0.035);
+        double smokeSpread = smokeLevel == EffectLevel.LOW ? 0.05 : (smokeLevel == EffectLevel.HIGH ? 0.18 : 0.12);
+
+        if (!isAds || shooter == null) {
+            if (worldFlame > 0) {
+                world.spawnParticle(Particle.FLAME, muzzleLocation, worldFlame, flameSpread, flameSpread, flameSpread, 0.025);
+            }
+            if (worldCrit > 0) {
+                world.spawnParticle(Particle.CRIT, muzzleLocation, worldCrit, 0.05, 0.05, 0.05, 0.05);
+            }
+            if (worldCampSmoke > 0) {
+                world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, muzzleLocation, worldCampSmoke, smokeSpread, smokeSpread * 0.75, smokeSpread, 0.025);
+            }
+            if (worldCloud > 0) {
+                world.spawnParticle(Particle.CLOUD, muzzleLocation, worldCloud, smokeSpread * 0.8, smokeSpread * 0.65, smokeSpread * 0.8, 0.02);
+            }
+            return;
+        }
+
+        // ADS中：周囲の他プレイヤーにはグローバル設定に応じたフル演出を送信
+        if (worldFlame > 0) {
+            spawnParticleForOthers(world, shooter, Particle.FLAME, muzzleLocation, worldFlame, flameSpread, flameSpread, flameSpread, 0.025, null);
+        }
+        if (worldCrit > 0) {
+            spawnParticleForOthers(world, shooter, Particle.CRIT, muzzleLocation, worldCrit, 0.05, 0.05, 0.05, 0.05, null);
+        }
+        if (worldCampSmoke > 0) {
+            spawnParticleForOthers(world, shooter, Particle.CAMPFIRE_COSY_SMOKE, muzzleLocation, worldCampSmoke, smokeSpread, smokeSpread * 0.75, smokeSpread, 0.025, null);
+        }
+        if (worldCloud > 0) {
+            spawnParticleForOthers(world, shooter, Particle.CLOUD, muzzleLocation, worldCloud, smokeSpread * 0.8, smokeSpread * 0.65, smokeSpread * 0.8, 0.02, null);
+        }
+
+        // ADS中の本人視点：ads-self-muzzle-level を上限として視界を遮らない控えめ表示（NONEなら完全非表示）
+        EffectLevel selfFlashLevel = effectiveAdsSelfLevel(flashLevel, adsSelfCap);
+        EffectLevel selfSmokeLevel = effectiveAdsSelfLevel(smokeLevel, adsSelfCap);
+        Location selfMuzzle = getAdsSelfMuzzleLocation(shooter, muzzleLocation);
+
+        int selfFlame = scaleParticleCount(baseFlame, selfFlashLevel);
+        if (selfFlame > 0) {
+            double sSpread = selfFlashLevel == EffectLevel.LOW ? 0.01 : 0.03;
+            shooter.spawnParticle(Particle.FLAME, selfMuzzle, selfFlame, sSpread, sSpread, sSpread, 0.008);
+        }
+        if (gunType == GunType.SNIPER) {
+            int selfCrit = scaleParticleCount(4, selfFlashLevel);
+            if (selfCrit > 0) {
+                shooter.spawnParticle(Particle.CRIT, selfMuzzle, selfCrit, 0.02, 0.02, 0.02, 0.02);
+            }
+        }
         if (gunType == GunType.ENFIELD_M1861) {
-            // M1861エンフィールド銃：発砲炎＋前装式らしい黒色火薬の白煙クラウド
-            world.spawnParticle(Particle.FLAME, muzzleLocation, 6, 0.05, 0.05, 0.05, 0.03);
-            world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, muzzleLocation, 6, 0.14, 0.10, 0.14, 0.025);
-            world.spawnParticle(Particle.CLOUD, muzzleLocation, 3, 0.10, 0.08, 0.10, 0.02);
-        } else if (gunType == GunType.SNIPER) {
-            world.spawnParticle(Particle.FLAME, muzzleLocation, 6, 0.04, 0.04, 0.04, 0.03);
-            world.spawnParticle(Particle.CRIT, muzzleLocation, 4, 0.05, 0.05, 0.05, 0.05);
-        } else {
-            world.spawnParticle(Particle.FLAME, muzzleLocation, 4, 0.03, 0.03, 0.03, 0.02);
+            int selfSmoke = scaleParticleCount(baseSmoke, selfSmokeLevel);
+            if (selfSmoke > 0) {
+                double sSmokeSpread = selfSmokeLevel == EffectLevel.LOW ? 0.04 : 0.10;
+                shooter.spawnParticle(Particle.SMOKE, selfMuzzle, Math.max(1, selfSmoke), sSmokeSpread, sSmokeSpread * 0.7, sSmokeSpread, 0.012);
+                shooter.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, selfMuzzle, selfSmoke, sSmokeSpread, sSmokeSpread * 0.6, sSmokeSpread, 0.01);
+            }
         }
     }
 
@@ -251,10 +469,17 @@ public final class ParticleUtil {
     }
 
     /**
-     * 武器種・ADS状態に応じた弾道（軌跡）を描画する
-     * 目の直前はスキップし、長射程でも上限点数で自動間引きすることで視界とネットワーク負荷を最適化する
+     * 武器種・ADS状態に応じた弾道（軌跡）を描画する（標準煙設定オーバーロード）
      */
     public static void playBulletTrail(Location start, Location end, GunType gunType, boolean isAds) {
+        playBulletTrail(start, end, gunType, isAds, EffectLevel.NORMAL);
+    }
+
+    /**
+     * 武器種・ADS状態・煙強さ設定に応じた弾道（軌跡）を描画する
+     * 目の直前はスキップし、長射程でも上限点数で自動間引きすることで視界とネットワーク負荷を最適化する
+     */
+    public static void playBulletTrail(Location start, Location end, GunType gunType, boolean isAds, EffectLevel smokeLevel) {
         World world = start.getWorld();
         if (world == null) return;
 
@@ -302,6 +527,13 @@ public final class ParticleUtil {
             maxPoints = 60;
         }
 
+        double cloudChance = switch (smokeLevel != null ? smokeLevel : EffectLevel.NORMAL) {
+            case NONE -> 0.0;
+            case LOW -> 0.10;
+            case NORMAL -> 0.25;
+            case HIGH -> 0.45;
+        };
+
         double step = calculateTrailStep(distance - startOffset, baseStep, maxPoints);
         for (double d = startOffset; d < distance; d += step) {
             Location point = start.clone().add(direction.clone().multiply(d));
@@ -309,8 +541,8 @@ public final class ParticleUtil {
             if (Math.random() < accentChance) {
                 world.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, accentDust);
             }
-            // M1861は発射直後の近距離にふわっとした白煙を追加
-            if (gunType == GunType.ENFIELD_M1861 && d < 8.0 && Math.random() < 0.25) {
+            // M1861は煙レベルに応じて発射直後の近距離にふわっとした白煙を追加
+            if (gunType == GunType.ENFIELD_M1861 && cloudChance > 0.0 && d < 8.0 && Math.random() < cloudChance) {
                 world.spawnParticle(Particle.CLOUD, point, 1, 0.04, 0.04, 0.04, 0.005);
             }
         }
